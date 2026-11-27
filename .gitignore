@@ -10,3 +10,7 @@ traces/
 # IDE 本地配置。团队共享的代码风格配置应放 .editorconfig，不进 IDE 目录
 .idea/
 .vscode/
+
+# ��ʱ�ύ��Ϣ�ļ�
+commit-msg.txt
+
