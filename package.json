@@ -19,13 +19,15 @@
     "models": "node scripts/tools/list-free-models.ts",
     "probe": "node scripts/tools/probe-free-lane.ts",
     "ui": "node web/server-main.ts",
-    "index": "node scripts/tools/build-index.ts",
-    "build:site": "node scripts/build-site.ts"
+    "index": "node scripts/tools/build-index.ts"
   },
   "dependencies": {},
   "devDependencies": {
     "@types/node": "^22.10.2",
     "husky": "^9.1.7",
     "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

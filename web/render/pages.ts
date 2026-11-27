@@ -1,8 +1,8 @@
 /**
  * 页面渲染：把数据变成 HTML。
  *
- * 与 server.ts 分开，因为静态站构建（build-site）也要用同一套渲染函数。
- * 若渲染逻辑写在请求处理器里，静态站就得复制一遍——那必然分叉。
+ * 与 server.ts 分开，因为渲染函数要能被复用与单独测试。
+ * 若渲染逻辑写在请求处理器里，测试就得起一个 HTTP 服务——那既慢又脆。
  */
 
 import { readdir, readFile } from "node:fs/promises";

@@ -5,7 +5,7 @@
  * 事实源），但「有哪些对话」这个问题无法从单个文件回答。索引只存元数据，
  * 正文永远从 jsonl 读——避免同一份内容存两处后分叉。
  *
- * 数据文件是 data/sessions.json，随仓库提交，静态站构建时直接读它。
+ * 数据文件是 data/sessions.json，随仓库提交，首页直接读它。
  */
 
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";

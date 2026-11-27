@@ -84,15 +84,6 @@ const CHECKS: Check[] = [
     online: false,
   },
   {
-    id: "site",
-    name: "静态站",
-    what: "构建产物完整、内部链接无死链、脚本不含后端调用",
-    run: { kind: "script", file: "scripts/checks/site.ts" },
-    hint: "本项目需要先有 site/。CI 里在 build:site 之后跑；本地若报「不存在 index.html」，先 npm run build:site",
-    quick: false,
-    online: false,
-  },
-  {
     id: "models",
     name: "免密车道模型列表",
     what: "确认 Kilo / OpenCode 网关可达，列出当前免费模型",
@@ -126,7 +117,7 @@ const online = args.includes("--online");
 const listOnly = args.includes("--list");
 const streamMode = args.includes("--stream");
 
-/** --json <path>：结构化输出，供面板与静态站使用 */
+/** --json <path>：结构化输出，供本地面板使用 */
 const jsonIdx = args.indexOf("--json");
 const jsonPath = jsonIdx !== -1 ? args[jsonIdx + 1] : undefined;
 

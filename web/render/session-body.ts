@@ -1,10 +1,7 @@
 /**
- * 会话正文渲染：本地服务与静态站共用。
+ * 会话正文渲染：从事件日志投影出可视化的对话。
  *
- * 抽出来是因为两处都要渲染同一段对话。各写一份必然分叉——
- * 改了本地页忘了改静态页，是最常见的不一致来源。
- *
- * 链接前缀通过参数注入，这样静态站能带上部署子路径（如 /agent-lib）。
+ * 抽成独立文件便于单独测试，也让「投影逻辑」与「页面骨架」分离。
  */
 
 import type { SessionEvent } from "../../src/trace/events.ts";
@@ -13,7 +10,7 @@ import type { Message } from "../../src/core/messages.ts";
 import { renderMarkdown } from "./markdown.ts";
 
 export interface SessionRenderDeps {
-  /** 链接前缀函数，本地站返回 ""，静态站返回 "/repo-name" */
+  /** 链接前缀函数，本地站返回空串 */
   href: (path: string) => string;
   deriveMessages: (events: readonly SessionEvent[]) => Message[];
   validate: (events: readonly SessionEvent[]) => { rule: string; message: string }[];

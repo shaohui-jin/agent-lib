@@ -195,7 +195,7 @@ async function main(): Promise<void> {
   }
 
   /*
-   * 结构化输出，供面板与静态站使用。
+   * 结构化输出，供本地面板使用。
    *
    * 必须带上 profile 与 model：没有模型版本的评测结果不可复现，
    * 也不能当基线展示。这条限制在 renderReport 里已有，这里同样贯彻。
