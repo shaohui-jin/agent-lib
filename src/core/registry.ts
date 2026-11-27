@@ -83,14 +83,7 @@ export class ToolRegistry {
     const elapsed = () => Math.round(performance.now() - startedAt);
 
     const tool = this.#tools.get(call.name);
-    if (!tool) {
-      const available = [...this.#tools.keys()].join(", ") || "（无）";
-      return {
-        ok: false,
-        output: `Error: 不存在名为 "${call.name}" 的工具。可用工具：${available}`,
-        ms: elapsed(),
-      };
-    }
+    if (!tool) return this.#unknownTool(call, elapsed);
 
     // 参数解析：模型可能给出不完整或非法的 JSON
     let rawArgs: unknown;
@@ -104,6 +97,43 @@ export class ToolRegistry {
       };
     }
 
+    return this.#run(tool, call, rawArgs, ctx, elapsed);
+  }
+
+  /**
+   * 用已解析的参数执行。供流水线的 rewrite 分支使用——
+   * 参数被钩子改写后，不能拿原始字符串再 parse 一遍。
+   */
+  async executeWithArgs(
+    call: ToolCall,
+    args: unknown,
+    ctx: ToolContext = {},
+  ): Promise<ToolExecResult> {
+    const startedAt = performance.now();
+    const elapsed = () => Math.round(performance.now() - startedAt);
+
+    const tool = this.#tools.get(call.name);
+    if (!tool) return this.#unknownTool(call, elapsed);
+
+    return this.#run(tool, call, args, ctx, elapsed);
+  }
+
+  #unknownTool(call: ToolCall, elapsed: () => number): ToolExecResult {
+    const available = [...this.#tools.keys()].join(", ") || "（无）";
+    return {
+      ok: false,
+      output: `Error: 不存在名为 "${call.name}" 的工具。可用工具：${available}`,
+      ms: elapsed(),
+    };
+  }
+
+  async #run(
+    tool: ToolDefinition<unknown>,
+    call: ToolCall,
+    rawArgs: unknown,
+    ctx: ToolContext,
+    elapsed: () => number,
+  ): Promise<ToolExecResult> {
     let args: unknown;
     try {
       args = tool.parse(rawArgs);
@@ -119,19 +149,11 @@ export class ToolRegistry {
     // 执行 + 超时 + 取消
     const timeoutMs = tool.timeoutMs ?? this.#timeoutMs;
     try {
-      const output = await withTimeout(
-        tool.execute(args, ctx),
-        timeoutMs,
-        ctx.signal,
-      );
+      const output = await withTimeout(tool.execute(args, ctx), timeoutMs, ctx.signal);
       return { ok: true, output, ms: elapsed() };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      return {
-        ok: false,
-        output: `Error: ${message}`,
-        ms: elapsed(),
-      };
+      return { ok: false, output: `Error: ${message}`, ms: elapsed() };
     }
   }
 }
