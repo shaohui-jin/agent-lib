@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 运行时产物
+traces/
+*.jsonl.tmp
+.env
