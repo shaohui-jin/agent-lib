@@ -74,6 +74,15 @@ export async function handleChat(
       onEvent: (ev) => emitEvent(send, res, ev),
     });
 
+    /*
+     * 先刷新索引再发 done，顺序很重要。
+     *
+     * 反过来的话，前端收到 done 立刻跳转到会话页，而索引还没写完——
+     * 页面会拿到过期数据，或者读到正在写入的文件。
+     * 这类竞态在本地不明显，部署后用户网络慢时更容易撞上。
+     */
+    await refreshIndex();
+
     send(res, {
       type: "done",
       reason: result.reason,
@@ -83,9 +92,6 @@ export async function handleChat(
       tools: result.events.filter((e) => e.t === "tool/call").length,
       tracePath: session.tracePath,
     });
-
-    // 每轮结束刷新索引，让首页能立刻列出这段对话
-    await refreshIndex();
   } catch (err) {
     send(res, {
       type: "error",

@@ -45,26 +45,51 @@ const dead: { page: string; href: string }[] = [];
 
 for (const page of pages) {
   const html = readFileSync(page, "utf8");
-  for (const m of html.matchAll(/href="([^"]+)"/g)) {
-    const h = m[1]!;
-    // 只检查站内绝对路径；外链、锚点、相对路径跳过
-    if (!h.startsWith("/") || h.startsWith("//")) continue;
+
+  /*
+   * 同时检查 <a href> 与 <img src>。
+   * 只查前者会漏掉配图缺失——那在页面上是一块碎图，
+   * 而链接检查全绿，看起来一切正常。
+   */
+  const refs = [
+    ...[...html.matchAll(/<a[^>]+href="([^"]+)"/g)].map((m) => m[1]!),
+    ...[...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]!),
+  ];
+
+  for (const h of refs) {
     if (h.startsWith("#")) continue;
+    if (h.startsWith("//") || /^[a-z]+:/i.test(h)) continue; // 外链协议
+
     totalLinks += 1;
 
-    // 去掉 base 前缀后映射到文件系统
-    let p = h.split("#")[0]!;
-    if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length);
-    if (p === "" || p === "/") p = "/index.html";
+    let target: string;
 
-    // href 里的中文是百分号编码，磁盘上是原始字符——必须解码后再比
-    try {
-      p = decodeURIComponent(p);
-    } catch {
-      // 非法编码就按原样查，会自然计入死链
+    if (h.startsWith("/")) {
+      // 站内绝对路径：去掉 base 前缀后映射到根
+      let p = h.split("#")[0]!;
+      if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length);
+      if (p === "" || p === "/") p = "/index.html";
+      try {
+        p = decodeURIComponent(p);
+      } catch {
+        // 非法编码就按原样查，会自然计入死链
+      }
+      target = join(ROOT, p);
+    } else {
+      /*
+       * 相对路径：相对当前页面所在目录解析。
+       * 教程里的配图就是这种写法（assets/xxx.png），
+       * 只查绝对路径会把配图缺失整个漏掉。
+       */
+      let rel = h.split("#")[0]!.split("?")[0]!;
+      try {
+        rel = decodeURIComponent(rel);
+      } catch {
+        // 保持原样
+      }
+      target = join(page, "..", rel);
     }
 
-    const target = join(ROOT, p);
     if (!existsSync(target)) {
       dead.push({ page: page.replace(`${ROOT}/`, "").replace(/\\/g, "/"), href: h });
     }

@@ -60,6 +60,22 @@ await mkdir(OUT, { recursive: true });
 const css = await readFile("web/static/app.css", "utf8");
 await writeFile(join(OUT, "style.css"), css, "utf8");
 
+/*
+ * 复制教程配图。
+ *
+ * 教程里写的是相对路径 ![](assets/xxx.png)，构建后页面位于 docs/ 下，
+ * 所以图片必须落到 docs/assets/。少这一步会得到一堆 404 的碎图，
+ * 而构建日志看起来是成功的——自检脚本里的链接检查也查不到
+ * （它只查 <a href>，不查 <img src>）。
+ */
+try {
+  await cp("docs/assets", join(OUT, "docs", "assets"), { recursive: true });
+} catch (err) {
+  const code = (err as NodeJS.ErrnoException).code;
+  if (code !== "ENOENT") throw err;
+  stats.warnings.push("docs/assets 不存在，教程里的配图会缺失");
+}
+
 /* ------------------------------------------------------------------ *
  * 静态站专用的极小脚本：只有目录高亮，无网络请求
  * ------------------------------------------------------------------ */

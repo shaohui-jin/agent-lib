@@ -1,6 +1,42 @@
 {
-  "generatedAt": "2026-11-27T04:48:22.539Z",
+  "generatedAt": "2026-11-27T04:55:10.806Z",
   "sessions": [
+    {
+      "id": "chat-2026-11-27T04-54-13-shot-17957552539",
+      "title": "src/providers 目录里有哪些文件？",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T04:54:13.995Z",
+      "updatedAt": "2026-11-27T04:54:18.007Z",
+      "turns": 1,
+      "events": 10,
+      "tools": 1,
+      "toolFailures": 0,
+      "tokens": 1940,
+      "durationMs": 4012,
+      "messages": 4,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T04-53-08-shot-17957551882",
+      "title": "src/trace 目录里有什么？",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T04:53:08.271Z",
+      "updatedAt": "2026-11-27T04:53:14.526Z",
+      "turns": 1,
+      "events": 10,
+      "tools": 1,
+      "toolFailures": 0,
+      "tokens": 1485,
+      "durationMs": 6255,
+      "messages": 4,
+      "valid": true,
+      "violations": 0
+    },
     {
       "id": "chat-2026-11-27T04-47-04-smwyi0e2g5xmk",
       "title": "你是什么模型",

@@ -1,23 +1,51 @@
 {
-  "ranAt": "2026-11-27T04:41:33.729Z",
+  "ranAt": "2026-11-27T04:52:34.104Z",
   "offline": true,
-  "passed": 2,
-  "total": 2,
-  "durationMs": 2431,
+  "passed": 6,
+  "total": 6,
+  "durationMs": 4884,
   "checks": [
     {
       "id": "typecheck",
       "name": "类型检查",
       "what": "全部 .ts 在 strict 模式下无错误",
       "passed": true,
-      "ms": 1357
+      "ms": 1616
     },
     {
       "id": "unit",
       "name": "单元测试",
       "what": "SSE 解析、tool_calls 聚合、循环、投影、工具层、评测、重试",
       "passed": true,
-      "ms": 1074
+      "ms": 1036
+    },
+    {
+      "id": "e2e",
+      "name": "端到端",
+      "what": "CLI 真跑两轮（调工具 + 作答），再仅凭 trace.jsonl 重放出对话",
+      "passed": true,
+      "ms": 416
+    },
+    {
+      "id": "eval-flow",
+      "name": "评测流程自检",
+      "what": "评分器正反例、并发、重试、baseline 拒绝落盘",
+      "passed": true,
+      "ms": 669
+    },
+    {
+      "id": "eval-full",
+      "name": "完整评测",
+      "what": "20 条用例跑完，验证 dev 不落盘 / baseline 落盘",
+      "passed": true,
+      "ms": 964
+    },
+    {
+      "id": "site",
+      "name": "静态站",
+      "what": "构建产物完整、内部链接无死链、脚本不含后端调用",
+      "passed": true,
+      "ms": 181
     }
   ]
 }
