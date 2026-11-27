@@ -1,0 +1,17 @@
+# 跨编辑器共享的代码风格。IDE 私有配置（.idea / .vscode）不进版本库。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.md]
+# 文档里的行尾空格可能是刻意换行，不自动裁剪
+trim_trailing_whitespace = false
+
+[*.{yml,yaml}]
+indent_size = 2
