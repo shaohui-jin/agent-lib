@@ -1,0 +1,25 @@
+feat: 落实三档 profile 与免密车道
+
+之前只做到「可配置任意端点」，没有把免密车道的预设和防护规则真正接上，
+等于计划里的分工只写在文档里。这次补上。
+
+新增 config 的端点预设：kilo-free / opencode-free / ollama / zhipu /
+deepseek / siliconflow。预置 baseUrl 与鉴权方式，但不预置模型名——
+免密车道的模型清单由上游随时增删，硬编码一个迟早失效的名字只会让人
+以为配置错了。
+
+三道闸写进代码而非文档：
+1. baseline 落在免密端点直接报错，且给出可操作的改法。
+2. baseline 的 apiKey 是空值或占位符（xxx / test 等）也拒绝。
+3. 逃生门 AGENT_ALLOW_TEST_ENDPOINT 只给测试脚本用，默认关闭。
+
+实测结论（2026-11-27）：
+- kilo-free 可用，无需任何凭据，kilo-auto/free 能正常发起 tool_calls，
+  聚合出的 arguments 是合法 JSON。真实跑了评测：工具类用例 2/2，
+  不该调工具的 5 条过了 3 条，两个失败分别是超时与答案格式不符。
+- opencode-free 受限：模型列表能读，但请求返回 429 FreeUsageLimitError，
+  它按 x-opencode-* 客户端指纹限流，非官方客户端不放行。模拟指纹属于
+  灰色地带，不做。
+
+新增 scripts/list-free-models.ts 与 scripts/probe-free-lane.ts，
+把「当前有哪些免费模型」变成可重跑的探测而不是硬编码常量。

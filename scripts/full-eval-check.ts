@@ -180,6 +180,9 @@ try {
         AGENT_BASE_URL: `http://127.0.0.1:${port}`,
         AGENT_MODEL: "fake-model-v1",
         AGENT_API_KEY: "k",
+        // 本地假上游，显式允许 baseline 用它验证报表流程。
+        // 真实使用中这个变量不该存在。
+        AGENT_ALLOW_TEST_ENDPOINT: "1",
       },
       timeout: 180_000,
       maxBuffer: 10 * 1024 * 1024,
@@ -209,6 +212,7 @@ try {
         AGENT_BASE_URL: `http://127.0.0.1:${port}`,
         AGENT_MODEL: "fake-model-v1",
         AGENT_API_KEY: "k",
+        AGENT_ALLOW_TEST_ENDPOINT: "1",
       },
       timeout: 180_000,
       maxBuffer: 10 * 1024 * 1024,

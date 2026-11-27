@@ -104,19 +104,54 @@ docs/          design.md + tutorial/
 ```bash
 npm install
 
-# 配置（参考 .env.example）
+# 本地开发：免密车道，不需要任何 key（实测可用）
 cp .env.example .env
-# 填入 AGENT_BASE_URL / AGENT_MODEL / AGENT_API_KEY
-
-# 跑 demo
 node apps/cli.ts "这个目录里有哪些文件？" --dir ./src -v
 
-# 看评测用例
+# 跑 demo（默认 kilo-free，无需 key）
+node apps/cli.ts "这个目录里有哪些文件？" --dir ./src -v
+
+# 看评测用例与当前可用的免费模型
 node evals/run.ts --list
+node scripts/list-free-models.ts
 
 # 跑评测
 node evals/run.ts --concurrency 1
 ```
+
+### 三档 profile
+
+```bash
+# 本地迭代：免密车道，省钱且不用申请 key
+AGENT_PROFILE=dev AGENT_PRESET=kilo-free AGENT_MODEL=kilo-auto/free
+
+# 出正式报表：必须自有 key 的真实端点
+AGENT_PROFILE=baseline AGENT_PRESET=deepseek AGENT_MODEL=deepseek-flash AGENT_API_KEY=sk-xxx
+
+# 离线与 CI
+AGENT_PROFILE=local AGENT_PRESET=ollama AGENT_MODEL=qwen2.5
+```
+
+**免密车道只用于本地迭代。** 它的模型名单与额度由上游随时变更，用它跑出的数字不可复现。所以 `baseline` 会用代码强制拒绝免密端点：
+
+```
+$ AGENT_PROFILE=baseline AGENT_PRESET=kilo-free node evals/run.ts
+配置错误：baseline 不能使用免密端点（https://api.kilo.ai/api/gateway）。
+理由：免密车道的模型名单与额度由上游随时变更，跑出的数字不可复现，不能作为基线公布。
+做法：把 AGENT_PROFILE 改成 dev 用于本地迭代；要出正式报表时，
+      设 AGENT_PRESET=deepseek（或 zhipu / siliconflow）并配置自己的 AGENT_API_KEY。
+```
+
+### 免密车道的实测情况
+
+| 预设 | 状态 | 说明 |
+| --- | --- | --- |
+| `kilo-free` | 可用 | 无需凭据，`kilo-auto/free` 自动路由到免费模型，能正常发起 `tool_calls` |
+| `opencode-free` | 受限 | 模型列表能读，但请求返回 `429 FreeUsageLimitError`，它按客户端指纹限流 |
+
+用 `node scripts/list-free-models.ts` 查当前实际可用的免费模型——不要硬编码，上游随时会变。
+
+**隐私提醒**：免密车道的 prompt 会被上游处理，Kilo 的模型卡明确写了可能被记录。别把含密钥、内网路径的内容发过去。基线评测与生产使用请走自有 key。
 
 ## 零依赖
 

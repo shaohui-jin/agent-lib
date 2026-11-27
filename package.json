@@ -14,7 +14,9 @@
     "check:e2e": "node scripts/e2e-check.ts",
     "check:eval": "node scripts/eval-selftest.ts",
     "check:full": "node scripts/full-eval-check.ts",
-    "check": "npm run typecheck && npm test && npm run check:e2e && npm run check:eval && npm run check:full"
+    "check": "npm run typecheck && npm test && npm run check:e2e && npm run check:eval && npm run check:full",
+    "models": "node scripts/list-free-models.ts",
+    "probe": "node scripts/probe-free-lane.ts"
   },
   "dependencies": {},
   "devDependencies": {

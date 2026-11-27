@@ -20,7 +20,7 @@ import { LocalFs } from "../src/tools/local-fs.ts";
 import { createListDirTool, createReadFileTool, createGrepTool } from "../src/tools/fs.ts";
 import { OpenAiProvider } from "../src/providers/openai.ts";
 import { EventLog } from "../src/trace/log.ts";
-import { loadConfig, ConfigError } from "../src/config.ts";
+import { loadConfig, describeConfig, ConfigError } from "../src/config.ts";
 import {
   renderConsoleSummary,
   runEval,
@@ -85,9 +85,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  console.log(`评测开始：${cases.length} 条用例，profile=${config.profile}`);
-  console.log(`模型：${config.model}`);
-  console.log(`端点：${config.baseUrl}\n`);
+  console.log(`评测开始：${cases.length} 条用例`);
+  console.log(describeConfig(config));
+  console.log("");
 
   const provider = new OpenAiProvider({
     baseUrl: config.baseUrl,
