@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildIndex, readIndex, summarizeSession, writeIndex } from "./session-index.ts";
-import type { SessionEvent } from "./events.ts";
+import { buildIndex, readIndex, summarizeSession, writeIndex } from "../../src/trace/session-index.ts";
+import type { SessionEvent } from "../../src/trace/events.ts";
 
 /** 造一段两轮对话：第一轮调工具，第二轮直接答 */
 function twoTurnEvents(): SessionEvent[] {

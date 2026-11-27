@@ -71,6 +71,12 @@ export class FakeProvider implements Provider {
     }
 
     if (step.kind === "text") {
+      // 先吐 reasoning 增量，再吐正文——与真实模型顺序一致
+      if (step.reasoning !== undefined) {
+        for (const ch of chunkString(step.reasoning, 3)) {
+          yield { type: "reasoning", delta: ch };
+        }
+      }
       // 拆成小段，模拟真实流式
       for (const ch of chunkString(step.text, 3)) {
         yield { type: "text", delta: ch };

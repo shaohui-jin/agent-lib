@@ -142,14 +142,26 @@ async function main(): Promise<void> {
       const t0 = Date.now();
 
       try {
+        // 终端里逐字打印。用「是否已打印过文字」跟踪换行时机，
+        // 避免在工具调用前多打一个空行。
+        let started = false;
+
         const result = await agent.run({
           input,
           onEvent: (ev) => renderToolEvent(ev, config.maxSteps),
+          onDelta: (d) => {
+            if (d.kind !== "text") return;
+            if (!started) {
+              process.stdout.write("\nAgent > ");
+              started = true;
+            }
+            process.stdout.write(d.delta);
+          },
         });
 
         if (result.reason === "final") {
-          // 最终答案已经由流式片段在下面打印过；这里换行收尾
-          process.stdout.write("\n");
+          // 答案已由 onDelta 逐字打印；这里只收尾换行
+          process.stdout.write(started ? "\n" : "\n（模型没有给出文字回复）\n");
         } else if (result.reason === "error") {
           console.log(`\n出错：${result.error?.message ?? "未知错误"}`);
         } else if (result.reason === "maxSteps") {
@@ -201,10 +213,7 @@ function renderToolEvent(ev: SessionEvent, maxSteps: number): void {
       if (ev.reasoning) {
         console.log(`  [思考] ${truncate(ev.reasoning.replace(/\s+/g, " "), 100)}`);
       }
-      // 流式片段其实已由 provider 逐块产出，这里只在最终有文本且无工具时提示
-      if (ev.text && ev.toolCalls.length === 0) {
-        process.stdout.write(`\nAgent > ${ev.text}\n`);
-      }
+      // 正文由 onDelta 逐字打印，这里不再输出——否则会重复一遍
       break;
     case "step/start":
       if (ev.step > 1) console.log(`  ── 第 ${ev.step} 步 ──`);

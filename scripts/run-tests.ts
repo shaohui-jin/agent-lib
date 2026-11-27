@@ -220,7 +220,7 @@ for (const check of selected) {
 function describeCommand(check: Check): string {
   if (check.run.kind === "script") return `node ${check.run.file}`;
   if (check.run.kind === "tsc") return "npx tsc --noEmit";
-  return "node --test src/**/*.test.ts";
+  return "node --test test/**/*.test.ts";
 }
 
 /**
@@ -310,7 +310,7 @@ async function runCheck(check: Check): Promise<string> {
   return stdout;
 }
 
-/** 递归找 src 下的 .test.ts。自己找而不是用 glob，避免 Windows 上展开不一致 */
+/** 递归找 test 下的 .test.ts。自己找而不是用 glob，避免 Windows 上展开不一致 */
 async function listTestFiles(): Promise<string[]> {
   const { readdir } = await import("node:fs/promises");
   const { join } = await import("node:path");
@@ -325,7 +325,7 @@ async function listTestFiles(): Promise<string[]> {
     }
   }
 
-  await walk("src");
+  await walk("test");
   return out.sort();
 }
 

@@ -1,6 +1,96 @@
 {
-  "generatedAt": "2026-11-27T04:55:10.806Z",
+  "generatedAt": "2026-11-27T05:54:37.343Z",
   "sessions": [
+    {
+      "id": "chat-2026-11-27T05-54-32-smwykgrl70nhc",
+      "title": "列出 src/trace 目录的文件，用表格呈现",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T05:54:32.371Z",
+      "updatedAt": "2026-11-27T05:54:37.332Z",
+      "turns": 1,
+      "events": 10,
+      "tools": 1,
+      "toolFailures": 0,
+      "tokens": 1470,
+      "durationMs": 4961,
+      "messages": 4,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T05-53-41-smwykfnzwxpnu",
+      "title": "列出 src/trace 目录的文件，用表格呈现",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T05:53:41.097Z",
+      "updatedAt": "2026-11-27T05:53:47.353Z",
+      "turns": 1,
+      "events": 10,
+      "tools": 1,
+      "toolFailures": 0,
+      "tokens": 1410,
+      "durationMs": 6256,
+      "messages": 4,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T05-48-52-stream-test-1795",
+      "title": "用三句话解释什么是哈希表，每句单独一行。",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T05:48:52.939Z",
+      "updatedAt": "2026-11-27T05:48:57.466Z",
+      "turns": 1,
+      "events": 5,
+      "tools": 0,
+      "toolFailures": 0,
+      "tokens": 1075,
+      "durationMs": 4527,
+      "messages": 2,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T05-31-51-smwyjn4os05zp",
+      "title": "你是什么 你会做什么 你是什么模型",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T05:31:51.124Z",
+      "updatedAt": "2026-11-27T05:32:11.585Z",
+      "turns": 1,
+      "events": 5,
+      "tools": 0,
+      "toolFailures": 0,
+      "tokens": 1101,
+      "durationMs": 20461,
+      "messages": 2,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T05-31-19-smwyjmqn5czbd",
+      "title": "测试下内容",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T05:31:19.131Z",
+      "updatedAt": "2026-11-27T05:31:23.589Z",
+      "turns": 1,
+      "events": 5,
+      "tools": 0,
+      "toolFailures": 0,
+      "tokens": 839,
+      "durationMs": 4458,
+      "messages": 2,
+      "valid": true,
+      "violations": 0
+    },
     {
       "id": "chat-2026-11-27T04-54-13-shot-17957552539",
       "title": "src/providers 目录里有哪些文件？",

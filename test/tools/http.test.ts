@@ -9,9 +9,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ToolRegistry } from "../core/registry.ts";
-import { createFetchUrlTool, htmlToText } from "./http.ts";
-import type { ToolCall } from "../core/messages.ts";
+import { ToolRegistry } from "../../src/core/registry.ts";
+import { createFetchUrlTool, htmlToText } from "../../src/tools/http.ts";
+import type { ToolCall } from "../../src/core/messages.ts";
 
 interface TestServer {
   url: string;

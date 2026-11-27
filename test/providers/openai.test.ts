@@ -13,10 +13,10 @@ import {
   buildRequestBody,
   normalizeUsage,
   toWireMessage,
-} from "./openai.ts";
-import type { ChatRequest } from "./provider.ts";
-import { LlmError } from "./provider.ts";
-import type { Message } from "../core/messages.ts";
+} from "../../src/providers/openai.ts";
+import type { ChatRequest } from "../../src/providers/provider.ts";
+import { LlmError } from "../../src/providers/provider.ts";
+import type { Message } from "../../src/core/messages.ts";
 
 /** 把若干 SSE 帧拼成 Response */
 function sseResponse(frames: string[]): Response {

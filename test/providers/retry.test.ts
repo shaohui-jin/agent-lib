@@ -8,8 +8,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LlmError, type ChatRequest, type ChatResponse, type Provider, type StreamChunk } from "./provider.ts";
-import { RetryProvider, isRetryable } from "./retry.ts";
+import { LlmError, type ChatRequest, type ChatResponse, type Provider, type StreamChunk } from "../../src/providers/provider.ts";
+import { RetryProvider, isRetryable } from "../../src/providers/retry.ts";
 
 const request: ChatRequest = { model: "m", messages: [], tools: [] };
 

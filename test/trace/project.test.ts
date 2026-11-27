@@ -7,8 +7,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Message, ToolCall } from "../core/messages.ts";
-import type { SessionEvent } from "./events.ts";
+import type { Message, ToolCall } from "../../src/core/messages.ts";
+import type { SessionEvent } from "../../src/trace/events.ts";
 import {
   checkProjectionMatchesRequests,
   checkToolResultAlignment,
@@ -16,7 +16,7 @@ import {
   deriveMessages,
   describeMessages,
   validate,
-} from "./project.ts";
+} from "../../src/trace/project.ts";
 
 /** 构造一段完整的一轮：用户提问 -> 模型调工具 -> 工具返回 -> 模型作答 */
 function buildHappyTurn(): SessionEvent[] {

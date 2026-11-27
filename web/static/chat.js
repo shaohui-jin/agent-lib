@@ -3,7 +3,11 @@
  *
  * 每次请求带 sessionId，服务端按它隔离 Agent 实例——
  * 多标签共用一个是会串话的。
+ *
+ * 用 <script type="module"> 加载，才能 import 编译好的 markdown 渲染器。
  */
+
+import { renderMarkdown } from "/static/markdown.mjs";
 
 const logEl = document.getElementById("chat-log");
 const formEl = document.getElementById("chat-form");
@@ -45,6 +49,26 @@ async function send(text) {
   let assistantBuf = "";
   let assistantEl = null;
   let tools = 0;
+  /**
+   * 思考过程的累积缓冲区。
+   *
+   * reasoning 是逐块推送的，若每块都 appendSystem 会出现
+   * 「思考：用」「思考：户」「思考：想」这种碎片。累积后在
+   * 进入下一阶段（step 变化 / 开始输出正文 / 完成）时才显示一次。
+   */
+  let reasoningBuf = "";
+  let reasoningEl = null;
+
+  const flushReasoning = () => {
+    if (reasoningBuf === "") return;
+    const text = truncate(reasoningBuf, 400);
+    if (reasoningEl) {
+      reasoningEl.textContent = `思考：${text}`;
+    } else {
+      reasoningEl = appendSystem(`思考：${text}`, "reasoning");
+    }
+    reasoningBuf = "";
+  };
 
   try {
     const response = await fetch("/api/chat", {
@@ -62,12 +86,31 @@ async function send(text) {
           break;
 
         case "step":
+          flushReasoning();
           appendSystem(`第 ${ev.step} 步`);
+          // 一轮里可能有「工具调用前的说明 + 工具调用后的答案」两段文字，
+          // 换步时清空累积，让下一段文字新建气泡
+          assistantBuf = "";
+          assistantEl = null;
+          reasoningEl = null;
           break;
 
         case "reasoning":
-          appendSystem(`思考：${truncate(ev.text, 160)}`, "reasoning");
+          reasoningBuf += ev.text;
           break;
+
+        // ---- 流式增量：累积后转 html ----
+        case "text": {
+          flushReasoning();
+          if (!assistantEl) assistantEl = appendAssistant();
+          assistantBuf += ev.text;
+          // 每次增量都重新渲染。未闭合的 ** 或代码块会短暂显示原文，
+          // 下一块到达后自动修正——这是 md 的固有行为，不做特殊处理。
+          assistantEl.querySelector(".msg-body").innerHTML =
+            renderMarkdown(assistantBuf).html;
+          scrollDown();
+          break;
+        }
 
         case "tool-call":
           tools += 1;
@@ -83,9 +126,12 @@ async function send(text) {
           break;
 
         case "done":
+          flushReasoning();
+          // 服务端没推送增量文本时，用最终文本兜底
           if (!assistantEl && ev.text) {
-            // 服务端没推送增量文本时，用最终文本兜底
-            assistantEl = appendAssistant(ev.text);
+            assistantEl = appendAssistant();
+            assistantEl.querySelector(".msg-body").innerHTML =
+              renderMarkdown(ev.text).html;
           }
           statsEl.innerHTML = `${ev.steps} 步 · ${ev.tools} 次工具 · ${ev.tokens} tokens<br><span class="dim">${escapeHtml(ev.reason)}</span>`;
           break;
@@ -99,7 +145,6 @@ async function send(text) {
     appendSystem(`请求失败：${err.message}`, "error");
   } finally {
     busy = false;
-    void assistantBuf;
   }
 }
 
@@ -119,11 +164,11 @@ function appendUser(text) {
   scrollDown();
 }
 
-function appendAssistant(text) {
+function appendAssistant(text = "") {
   const el = document.createElement("div");
   el.className = "msg msg-assistant";
-  el.innerHTML = `<div class="msg-role">Agent</div><div class="msg-body"></div>`;
-  el.querySelector(".msg-body").textContent = text;
+  el.innerHTML = `<div class="msg-role">Agent</div><div class="msg-body markdown"></div>`;
+  if (text) el.querySelector(".msg-body").textContent = text;
   logEl.appendChild(el);
   scrollDown();
   return el;
@@ -139,6 +184,7 @@ function appendSystem(text, kind = "info") {
   el.textContent = text;
   logEl.appendChild(el);
   scrollDown();
+  return el;
 }
 
 function addToolCard(callId, name, args) {

@@ -121,6 +121,20 @@ async function main(): Promise<void> {
   const runInput = {
     input: options.question,
     ...(options.verbose ? { onEvent: renderEvent } : {}),
+    /*
+     * 流式只在 verbose 时开，并且走 stderr。
+     *
+     * cli 的定位是单次问答，最终答案必须能通过 stdout 管道给别的命令。
+     * 若把增量也写 stdout，`npm run demo -- "..." > out.txt` 会得到一堆
+     * 中间态内容。verbose 时写 stderr 既能看见过程，又不影响管道。
+     */
+    ...(options.verbose
+      ? {
+          onDelta: (d: { kind: string; delta: string }) => {
+            if (d.kind === "text") process.stderr.write(d.delta);
+          },
+        }
+      : {}),
   };
   const result = await agent.run(runInput);
 
@@ -209,7 +223,7 @@ function renderEvent(event: SessionEvent): void {
       if (event.reasoning) {
         console.error(`[思考] ${truncate(event.reasoning, 300)}`);
       }
-      if (event.text) console.error(`[回复] ${truncate(event.text, 300)}`);
+      // 正文已由 onDelta 逐字写到 stderr，这里不再重复
       if (!event.ok) console.error(`[失败] ${event.error}`);
       for (const call of event.toolCalls) {
         console.error(`[调用] ${call.name}(${truncate(call.arguments, 200)})`);

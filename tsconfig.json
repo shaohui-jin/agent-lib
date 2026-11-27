@@ -21,5 +21,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "apps/**/*.ts", "evals/**/*.ts", "web/**/*.ts", "scripts/**/*.ts"]
+  "include": ["src/**/*.ts", "apps/**/*.ts", "evals/**/*.ts", "web/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
 }

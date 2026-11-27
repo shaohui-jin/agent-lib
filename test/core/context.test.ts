@@ -7,14 +7,14 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Message, ToolCall } from "./messages.ts";
+import type { Message, ToolCall } from "../../src/core/messages.ts";
 import {
   estimateMessageTokens,
   estimateTextTokens,
   estimateTokens,
   repairToolPairing,
   trimToBudget,
-} from "./context.ts";
+} from "../../src/core/context.ts";
 
 const sys: Message = { role: "system", content: "你是助手" };
 const call = (id: string): ToolCall => ({ id, name: "read_file", arguments: '{"path":"a.ts"}' });

@@ -9,10 +9,10 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ToolRegistry } from "../core/registry.ts";
-import { LocalFs } from "./local-fs.ts";
-import { createFileTools, createGrepTool, createListDirTool, createReadFileTool } from "./fs.ts";
-import type { ToolCall } from "../core/messages.ts";
+import { ToolRegistry } from "../../src/core/registry.ts";
+import { LocalFs } from "../../src/tools/local-fs.ts";
+import { createFileTools, createGrepTool, createListDirTool, createReadFileTool } from "../../src/tools/fs.ts";
+import type { ToolCall } from "../../src/core/messages.ts";
 
 async function withFixture(fn: (root: string, registry: ToolRegistry) => Promise<void>): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), "agent-lib-tools-"));

@@ -13,13 +13,13 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Agent } from "./agent.ts";
-import { FakeProvider, type StepScript } from "./fake-provider.ts";
-import { ToolRegistry, defineTool } from "./registry.ts";
-import { EventLog } from "../trace/log.ts";
-import type { SessionEvent } from "../trace/events.ts";
-import { checkProjectionMatchesRequests, checkToolResultAlignment, validate } from "../trace/project.ts";
-import { LlmError } from "../providers/provider.ts";
+import { Agent } from "../../src/core/agent.ts";
+import { FakeProvider, type StepScript } from "../../src/core/fake-provider.ts";
+import { ToolRegistry, defineTool } from "../../src/core/registry.ts";
+import { EventLog } from "../../src/trace/log.ts";
+import type { SessionEvent } from "../../src/trace/events.ts";
+import { checkProjectionMatchesRequests, checkToolResultAlignment, validate } from "../../src/trace/project.ts";
+import { LlmError } from "../../src/providers/provider.ts";
 
 async function withTempDir(fn: (dir: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "agent-lib-agent-"));

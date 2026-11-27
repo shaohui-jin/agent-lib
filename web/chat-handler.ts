@@ -72,6 +72,8 @@ export async function handleChat(
     const result = await session.agent.run({
       input: message,
       onEvent: (ev) => emitEvent(send, res, ev),
+      // 流式增量单独走一条事件类型，与落盘事件区分开
+      onDelta: (d) => send(res, { type: d.kind, text: d.delta }),
     });
 
     /*

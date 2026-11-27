@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, writeFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { LocalFs, ReadOnlyFs, isInside } from "./local-fs.ts";
-import { FileTooLargeError, PathNotAllowedError } from "./fs-seam.ts";
+import { LocalFs, ReadOnlyFs, isInside } from "../../src/tools/local-fs.ts";
+import { FileTooLargeError, PathNotAllowedError } from "../../src/tools/fs-seam.ts";
 
 interface Fixture {
   root: string;

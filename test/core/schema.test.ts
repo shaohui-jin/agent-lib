@@ -14,7 +14,7 @@ import {
   typeOf,
   validate,
   type JsonSchema,
-} from "./schema.ts";
+} from "../../src/core/schema.ts";
 
 test("type：类型不符时报出实际类型", () => {
   const r = validate(42, { type: "string" });

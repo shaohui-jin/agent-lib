@@ -49,13 +49,25 @@ export interface AgentOptions {
   strict?: boolean;
 }
 
+/**
+ * 流式增量。只用于实时展示，**不进日志**。
+ *
+ * 为什么不复用 SessionEvent：事件是事实源，每个 token 都写一条会让日志
+ * 膨胀几十倍，还会稀释「投影 == 请求」的语义。过程数据走独立通道。
+ */
+export type StreamDelta =
+  | { kind: "text"; delta: string }
+  | { kind: "reasoning"; delta: string };
+
 export interface RunInput {
   /** 用户输入。字符串会被包成 UserMessage */
   input: string | UserMessage;
   /** 取消信号 */
   signal?: AbortSignal;
-  /** 每产生一条事件时的回调，用于实时展示 */
+  /** 每产生一条事件时的回调，用于实时展示控制流与工具结果 */
   onEvent?: (event: SessionEvent) => void;
+  /** 流式增量回调，只用于实时展示，不进日志 */
+  onDelta?: (delta: StreamDelta) => void;
 }
 
 export interface RunResult {
@@ -198,7 +210,7 @@ export class Agent {
         // ---- 调模型 ----
         let result: ChatResponse;
         try {
-          result = await drainStream(provider.stream(request));
+          result = await consumeStream(provider.stream(request), input.onDelta);
         } catch (err) {
           // 取消导致的错误不算失败
           if (input.signal?.aborted) {
@@ -353,19 +365,36 @@ export class Agent {
 }
 
 /**
- * 把 provider 的生成器跑完，返回其最终值。
+ * 把 provider 的生成器跑完，沿途转发流式增量，返回最终值。
  *
- * 这里刻意**不做增量聚合**：`tool_calls` 的 index 分配与 arguments 拼接
- * 是 provider 的职责（各厂商分片行为不同），聚合逻辑只有一份。
- * 两层都聚合就会出现两套真相，且不一致时无从判断谁对。
+ * 只转发 text / reasoning：
+ * - tool-call-delta 不转发。provider 已把分片聚合成完整调用，
+ *   主循环再聚一遍就是两套真相；UI 上也没有价值，参数拼完才知道是什么。
  *
- * 主循环只消费增量做实时展示用（onEvent / 未来的 UI），
- * 真正进日志的是 provider 给出的完整响应。
+ * 这里**不做增量聚合**（那是 provider 的职责），只做转发。
  */
-async function drainStream(iter: AsyncGenerator<StreamChunk, ChatResponse, undefined>): Promise<ChatResponse> {
+async function consumeStream(
+  iter: AsyncGenerator<StreamChunk, ChatResponse, undefined>,
+  onDelta?: (delta: StreamDelta) => void,
+): Promise<ChatResponse> {
   for (;;) {
     const next = await iter.next();
     if (next.done) return next.value;
+
+    const chunk = next.value;
+    if (!onDelta) continue;
+
+    /*
+     * 展示层的回调抛错不该让 Agent 跑不完。
+     * 流式输出是「锦上添花」——UI 坏了，回答本身仍然应该完成并落盘。
+     * 所以这里吞掉异常，而不是让它冒到 run()。
+     */
+    try {
+      if (chunk.type === "text") onDelta({ kind: "text", delta: chunk.delta });
+      else if (chunk.type === "reasoning") onDelta({ kind: "reasoning", delta: chunk.delta });
+    } catch {
+      // 忽略：展示失败不影响主流程
+    }
   }
 }
 

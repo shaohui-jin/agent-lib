@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { escapeHtml, renderMarkdown, slugify } from "./markdown.ts";
+import { escapeHtml, renderMarkdown, slugify } from "../../web/render/markdown.ts";
 
 const r = (md: string) => renderMarkdown(md).html;
 

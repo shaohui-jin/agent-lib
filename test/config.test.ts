@@ -14,7 +14,7 @@ import {
   describeConfig,
   isKeylessHost,
   loadConfig,
-} from "./config.ts";
+} from "../src/config.ts";
 
 const base = {
   AGENT_MODEL: "some-model",

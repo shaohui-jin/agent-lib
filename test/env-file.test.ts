@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyEnvFile, loadEnvFile, parseEnvFile } from "./env-file.ts";
+import { applyEnvFile, loadEnvFile, parseEnvFile } from "../src/env-file.ts";
 
 test("基本键值", () => {
   const { values } = parseEnvFile("A=1\nB=two\n");

@@ -32,6 +32,9 @@ const REPORT_DIR = "data/reports";
 const MIME: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  // .mjs 必须显式给 JS 类型。浏览器对 ES 模块的 content-type 有严格要求，
+  // 落到 application/octet-stream 会静默拒绝加载——没有报错，只是 import 永远不生效。
+  ".mjs": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".json": "application/json; charset=utf-8",
@@ -208,7 +211,7 @@ function renderChatPage(): string {
     <button id="new-session">新会话</button>
   </aside>
 </div>
-<script src="/static/chat.js"></script>
+<script type="module" src="/static/chat.js"></script>
 `;
 
   return layout({ title: "对话", active: "chat" }, body);

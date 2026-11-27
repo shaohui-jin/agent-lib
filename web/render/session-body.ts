@@ -10,6 +10,7 @@
 import type { SessionEvent } from "../../src/trace/events.ts";
 import type { SessionMeta } from "../../src/trace/session-index.ts";
 import type { Message } from "../../src/core/messages.ts";
+import { renderMarkdown } from "./markdown.ts";
 
 export interface SessionRenderDeps {
   /** 链接前缀函数，本地站返回 ""，静态站返回 "/repo-name" */
@@ -50,7 +51,9 @@ export function renderSessionPageBody(
               `<div class="tool-inline"><span class="tool-name">→ ${esc(c.name)}</span><code>${esc(c.arguments)}</code></div>`,
           )
           .join("");
-        const text = m.content ? `<div class="msg-body">${esc(m.content)}</div>` : "";
+        const text = m.content
+          ? `<div class="msg-body markdown">${renderMarkdown(m.content).html}</div>`
+          : "";
         if (!text && !calls) return "";
         return `<div class="msg msg-assistant"><div class="msg-role">Agent</div>${text}${calls}</div>`;
       }

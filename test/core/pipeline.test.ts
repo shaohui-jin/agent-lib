@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ToolRegistry, defineTool } from "./registry.ts";
+import { ToolRegistry, defineTool } from "../../src/core/registry.ts";
 import {
   DEFAULT_SECRET_PATTERNS,
   ToolPipeline,
@@ -15,8 +15,8 @@ import {
   readOnly,
   redactSecrets,
   type ToolHook,
-} from "./pipeline.ts";
-import type { ToolCall } from "./messages.ts";
+} from "../../src/core/pipeline.ts";
+import type { ToolCall } from "../../src/core/messages.ts";
 
 function registryWithEcho(): ToolRegistry {
   return new ToolRegistry().register(

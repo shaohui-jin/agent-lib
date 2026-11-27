@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventLog } from "./log.ts";
-import type { SessionEvent } from "./events.ts";
+import { EventLog } from "../../src/trace/log.ts";
+import type { SessionEvent } from "../../src/trace/events.ts";
 
 async function withTempDir(fn: (dir: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "agent-lib-log-"));

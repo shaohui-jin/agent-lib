@@ -8,7 +8,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SseParser, sseEvents } from "./sse.ts";
+import { SseParser, sseEvents } from "../../src/providers/sse.ts";
 
 const enc = new TextEncoder();
 
