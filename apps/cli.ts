@@ -21,7 +21,7 @@ import { createFetchUrlTool } from "../src/tools/http.ts";
 import { OpenAiProvider } from "../src/providers/openai.ts";
 import { withRetry } from "../src/providers/retry.ts";
 import { EventLog } from "../src/trace/log.ts";
-import { loadConfig, describeConfig, ConfigError } from "../src/config.ts";
+import { bootstrap, formatConfigError } from "../src/bootstrap.ts";
 import type { SessionEvent } from "../src/trace/events.ts";
 
 const SYSTEM_PROMPT = `你是一个研究助理。你的任务是回答问题，并尽量给出可核验的依据。
@@ -48,17 +48,14 @@ interface CliOptions {
 async function main(): Promise<void> {
   const options = parseCli();
 
-  let config;
+  let boot;
   try {
-    config = loadConfig();
+    boot = bootstrap();
   } catch (err) {
-    if (err instanceof ConfigError) {
-      console.error(`配置错误：${err.message}`);
-      console.error("\n参考 .env.example，或用 AGENT_PRESET 指定预设。");
-      process.exit(1);
-    }
-    throw err;
+    console.error(formatConfigError(err));
+    process.exit(1);
   }
+  const { config } = boot;
 
   const root = resolve(options.dir);
   const tracePath = resolve(options.tracePath);
@@ -114,7 +111,7 @@ async function main(): Promise<void> {
   });
 
   if (options.verbose) {
-    console.error(describeConfig(config));
+    console.error(boot.summary);
     console.error(`[root]    ${root}`);
     console.error(`[trace]   ${tracePath}`);
     console.error("");

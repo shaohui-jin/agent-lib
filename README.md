@@ -90,11 +90,15 @@ flowchart TB
 ```
 src/
   core/        messages / agent / schema / tool / pipeline / registry / context
-  providers/   sse / openai / provider
+  providers/   sse / openai / provider / retry
   tools/       fs-seam / local-fs / fs / http
   trace/       events / log / project / recorder
   eval/        runner / graders
-apps/cli.ts    研究助理 demo
+  config.ts    三档 profile 与端点预设
+  bootstrap.ts 加载 .env 后读配置
+apps/
+  chat.ts      交互式对话（主要入口）
+  cli.ts       单次问答
 evals/         20 条用例与数据
 docs/          design.md + tutorial/
 ```
@@ -104,19 +108,81 @@ docs/          design.md + tutorial/
 ```bash
 npm install
 
-# 本地开发：免密车道，不需要任何 key（实测可用）
+# 一句话：零配置开始对话（默认免密车道，无需任何 API key）
 cp .env.example .env
-node apps/cli.ts "这个目录里有哪些文件？" --dir ./src -v
+npm run chat
+```
 
-# 跑 demo（默认 kilo-free，无需 key）
-node apps/cli.ts "这个目录里有哪些文件？" --dir ./src -v
+`npm run chat` 是**主要入口**——真的跟模型说话，能看见它调用了什么工具：
+
+```
+Agent 内核 · 对话
+────────────────────────────────────────────────────────
+  profile : dev
+  endpoint: https://api.kilo.ai/api/gateway  （免密车道）
+  model   : kilo-auto/free
+  工作目录: D:\_myproject\agent-lib\src
+────────────────────────────────────────────────────────
+  命令: /help  /trace  /reset  /exit
+
+你 > 这个目录里有几个 test 文件？
+  [思考] 用户问目录里有几个 test 文件。我需要列出目录内容。
+  → list_dir({"path":"."})
+    ✓ 13ms  . 共 10 项： core/ eval/ providers/ tools/ trace/ …
+  → grep({"path":".","pattern":"\\.test\\.ts$"})
+    ✓ 17ms  没有匹配的内容
+  → list_dir({"path":"core"})
+    ✓ 12ms  core 共 12 项： agent-multiturn.test.ts (9.1KB) …
+
+Agent > 这个目录里共有 15 个 test 文件：
+        根目录 (2个)：config.test.ts, env-file.test.ts
+        core/ (5个)：agent.test.ts, context.test.ts, …
+
+  ··· 4 步 · 7 次工具调用 · 14.0s · 3527 tokens
+
+你 > 我刚才问的是什么？
+Agent > 你刚才问的是："这个目录里有几个 test 文件？"
+
+  ··· 1 步 · 0 次工具调用 · 4.8s · 1779 tokens
+
+你 > /exit
+本次对话 2 轮，用时 0.3 分钟。
+trace 已保存：traces/chat-2026-11-27T03-50-14.jsonl
+```
+
+注意第二轮：**1 步、0 次工具调用**——模型从历史里读到了，没有重新查。这就是多轮对话在工作。
+
+### chat 的四个命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `/trace` | 列出本次会话的完整事件表（能看到日志长什么样） |
+| `/reset` | 开新会话 |
+| `/help` | 帮助 |
+| `/exit` | 退出（Ctrl+C 也行） |
+
+### 退出后能重放
+
+```bash
+npm run trace traces/chat-2026-11-27T03-50-14.jsonl
+```
+
+会打印完整对话、每次工具执行、token 统计，并校验三条不变量。
+
+**关键点**：重放出来的对话是**从事件日志投影出来的**，不是另存的一份聊天记录。这正是本项目「日志即事实源」的直接体现——日志对了，对话就能复原。
+
+### 其它入口
+
+```bash
+# 单次问答（不进入对话）
+npm run demo -- "这个目录里有哪些文件？" --dir ./src -v
 
 # 看评测用例与当前可用的免费模型
-node evals/run.ts --list
-node scripts/list-free-models.ts
+npm run eval:list
+npm run models
 
 # 跑评测
-node evals/run.ts --concurrency 1
+npm run eval -- --concurrency 1
 ```
 
 ### 三档 profile
@@ -131,6 +197,8 @@ AGENT_PROFILE=baseline AGENT_PRESET=deepseek AGENT_MODEL=deepseek-flash AGENT_AP
 # 离线与 CI
 AGENT_PROFILE=local AGENT_PRESET=ollama AGENT_MODEL=qwen2.5
 ```
+
+配置来自 `.env`（复制 `.env.example` 即可）。优先级：**命令行环境变量 > `.env` 文件 > 默认值**。
 
 **免密车道只用于本地迭代。** 它的模型名单与额度由上游随时变更，用它跑出的数字不可复现。所以 `baseline` 会用代码强制拒绝免密端点：
 
@@ -196,16 +264,23 @@ Node 24 的类型剥离默认开启，`node src/x.ts` 直接跑，开发期不�
 
 ## 测试
 
-**只有一个入口**：
+**先分清两种测试**，之前这里没说清楚，容易误以为「全绿就代表接真实模型也没问题」：
+
+| | 命令 | 碰真实模型 | 用途 |
+| --- | --- | --- | --- |
+| 离线检查 | `npm test` | 否 | 验代码正确性，秒级，稳定 |
+| 真实模型 | `npm run chat` | 是 | 跟它说话，看它真的能不能干活 |
+| 连通探测 | `npm run test:online` | 是 | 一次性验证端点可达与工具调用聚合 |
+
+### 离线检查：`npm test`
 
 ```bash
-npm test              # 跑全部离线检查（约 5 秒）
-npm run test:quick    # 只跑类型 + 单元测试（约 2 秒）
-npm run test:online   # 追加免密车道真实连通性探测
+npm test              # 全部离线检查（约 5 秒）
+npm run test:quick    # 只跑类型 + 单元（约 2 秒）
 npm run test:list     # 看有哪些检查项
 ```
 
-输出是这样：
+输出：
 
 ```
 ================================================================
@@ -214,7 +289,7 @@ Agent 内核 · 测试入口
 ================================================================
 
 ▶ 类型检查 … 通过 (1.4s)
-▶ 单元测试 … 通过 (0.9s)
+▶ 单元测试 … 通过 (1.1s)
 ▶ 端到端 … 通过 (0.4s)
 ▶ 评测流程自检 … 通过 (0.6s)
 ▶ 完整评测 … 通过 (1.0s)
@@ -224,29 +299,34 @@ Agent 内核 · 测试入口
 ================================================================
 
 ✓ 类型检查                1.4s   全部 .ts 在 strict 模式下无错误
-✓ 单元测试                0.9s   SSE 解析、tool_calls 聚合、循环、投影、工具层、评测、重试
+✓ 单元测试                1.1s   SSE 解析、tool_calls 聚合、循环、投影、工具层、评测、重试
 ✓ 端到端                 0.4s   CLI 真跑两轮（调工具 + 作答），再仅凭 trace.jsonl 重放出对话
 ✓ 评测流程自检              0.6s   评分器正反例、并发、重试、baseline 拒绝落盘
 ✓ 完整评测                1.0s   20 条用例跑完，验证 dev 不落盘 / baseline 落盘
 
-5/5 项通过，总耗时 4.3s
+5/5 项通过，总耗时 4.5s
+（以上均为离线检查，未接触任何真实模型）
+  要验证真实模型连通：npm run test:online
+  要直接跟它对话：    npm run chat
 ```
+
+最后那段是刻意加的：**不碰模型这件事必须明说**，否则 5/5 全绿会被误解。
 
 ### 七项检查分别在验什么
 
 | 项 | 验什么 | 离线 |
 | --- | --- | --- |
-| `typecheck` | 全部 `.ts` 在 strict 模式下无错误 | ✓ |
-| `unit` | 247 条单元测试 | ✓ |
-| `e2e` | CLI 真跑两轮，再**仅凭 trace.jsonl 重放**出对话 | ✓ |
-| `eval-flow` | 评分器正反例、并发、重试、baseline 拒绝落盘（28 项） | ✓ |
-| `eval-full` | 20 条用例跑完，dev 不落盘 / baseline 落盘 | ✓ |
+| `typecheck` | 全部 `.ts` 在 strict 模式下无错误 | 是 |
+| `unit` | 270 条单元测试 | 是 |
+| `e2e` | CLI 真跑两轮，再**仅凭 trace.jsonl 重放**出对话 | 是 |
+| `eval-flow` | 评分器正反例、并发、重试、baseline 拒绝落盘（28 项） | 是 |
+| `eval-full` | 20 条用例跑完，dev 不落盘 / baseline 落盘 | 是 |
 | `models` | 免密车道网关可达，列出当前免费模型 | 联网 |
 | `probe` | 真实发一次请求 + 工具调用，验证 `arguments` 聚合 | 联网 |
 
-**失败时会直接告诉你三件事**：哪个用例挂了、断言详情、以及能直接复制去单独跑的命令。
+### 失败时会告诉你三件事
 
-例如故意改坏 `deepEqual` 后的输出：
+哪个用例挂了、断言详情、能直接复制去单独跑的命令：
 
 ```
 【单元测试】看 node:test 报出的具体用例；每个测试文件顶部注释写了它防什么
@@ -266,11 +346,9 @@ Agent 内核 · 测试入口
 单独运行：node --test src/**/*.test.ts
 ```
 
-### 为什么不用 `npm test` 直接跑 `node --test`
+### 为什么不用 `node --test` 直接跑
 
-`node --test` 的输出在失败时会刷出几十行堆栈，把「哪个用例挂了」挤到看不见。而且它不会告诉你「这个测试防的是什么」。
-
-统一入口做了三件事：分阶段汇总、失败项提取、超时兜底（某项挂住时会显式标出，而不是静默等死）。
+它的失败输出会刷几十行堆栈，把「哪个用例挂了」挤到看不见，也不说明这个测试防的是什么。统一入口做了三件事：分阶段汇总、失败项提取、超时兜底（某项挂住时显式标出，而不是静默等死）。
 
 ### 单独跑某一项
 

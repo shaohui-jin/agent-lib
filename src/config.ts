@@ -106,7 +106,12 @@ const KEYLESS_HOSTS: readonly string[] = [
   "localhost",
 ];
 
-/** 从环境变量读取配置 */
+/**
+ * 从环境变量读取配置。
+ *
+ * 不自动读 .env —— 那是调用方（CLI / eval / chat）的责任，
+ * 这样 loadConfig 保持纯函数、可测。调用方应先 applyEnvFile()。
+ */
 export function loadConfig(env: Record<string, string | undefined> = process.env): AgentConfig {
   const profile = parseProfile(env.AGENT_PROFILE);
   const presetName = trimOrUndefined(env.AGENT_PRESET);

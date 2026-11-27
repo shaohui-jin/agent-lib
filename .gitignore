@@ -6,15 +6,13 @@ dist/
 traces/
 *.jsonl.tmp
 .env
+.env.local
 
 # IDE 本地配置。团队共享的代码风格配置应放 .editorconfig，不进 IDE 目录
 .idea/
 .vscode/
 
-# ��ʱ�ύ��Ϣ�ļ�
+# 临时提交信息文件
 commit-msg.txt
-
-
-# ��ʱ�ύ��Ϣ
 commit-msg.tmp
-
+commit-msg.new

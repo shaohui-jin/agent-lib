@@ -21,7 +21,7 @@ import { createListDirTool, createReadFileTool, createGrepTool } from "../src/to
 import { OpenAiProvider } from "../src/providers/openai.ts";
 import { withRetry } from "../src/providers/retry.ts";
 import { EventLog } from "../src/trace/log.ts";
-import { loadConfig, describeConfig, ConfigError } from "../src/config.ts";
+import { bootstrap, formatConfigError } from "../src/bootstrap.ts";
 import {
   renderConsoleSummary,
   runEval,
@@ -66,16 +66,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  let config;
+  let boot;
   try {
-    config = loadConfig();
+    boot = bootstrap();
   } catch (err) {
-    if (err instanceof ConfigError) {
-      console.error(`配置错误：${err.message}`);
-      process.exit(1);
-    }
-    throw err;
+    console.error(formatConfigError(err));
+    process.exit(1);
   }
+  const { config } = boot;
 
   const dataDir = resolve("evals/data");
   const only = values.only;
@@ -87,7 +85,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`评测开始：${cases.length} 条用例`);
-  console.log(describeConfig(config));
+  console.log(boot.summary);
   console.log("");
 
   // 网络层重试（429/5xx/瞬时错误）。与用例级重试是两回事：

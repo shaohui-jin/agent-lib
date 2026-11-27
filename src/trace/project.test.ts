@@ -328,3 +328,65 @@ test("投影是纯函数：同样输入多次调用结果相同", () => {
   // 且不修改原事件
   assert.equal(events.length, buildHappyTurn().length);
 });
+
+/* ---------------- 失败轮次的提问不该进历史 ---------------- */
+
+test("进行中的轮次必须保留提问（组装请求时还没有成功响应）", () => {
+  // 这是最容易写错的地方：若判据是「没成功响应就丢」，组装当前请求时
+  // 必然还没有响应，会把当前提问一起丢掉，导致请求里一条 user 都没有。
+  const events: SessionEvent[] = [
+    { t: "turn/start", turnId: "t1", ts: 1, input: { role: "user", content: "刚问的问题" } },
+    { t: "step/start", turnId: "t1", step: 1, ts: 2 },
+  ];
+
+  const messages = deriveMessages(events);
+  assert.equal(messages.length, 1);
+  assert.deepEqual(messages[0], { role: "user", content: "刚问的问题" });
+});
+
+test("已结束且全程失败的轮次，提问不进历史", () => {
+  const events: SessionEvent[] = [
+    { t: "turn/start", turnId: "t1", ts: 1, input: { role: "user", content: "会失败的问题" } },
+    { t: "step/start", turnId: "t1", step: 1, ts: 2 },
+    {
+      t: "llm/response",
+      turnId: "t1",
+      step: 1,
+      ts: 3,
+      ok: false,
+      text: "",
+      toolCalls: [],
+      error: "500",
+    },
+    { t: "turn/end", turnId: "t1", ts: 4, reason: "error" },
+  ];
+
+  assert.deepEqual(deriveMessages(events), [], "否则下一轮会出现连续两条 user");
+});
+
+test("失败轮次之后的新轮次只看到自己的提问", () => {
+  const events: SessionEvent[] = [
+    { t: "turn/start", turnId: "t1", ts: 1, input: { role: "user", content: "失败的" } },
+    { t: "llm/response", turnId: "t1", step: 1, ts: 2, ok: false, text: "", toolCalls: [] },
+    { t: "turn/end", turnId: "t1", ts: 3, reason: "error" },
+    { t: "turn/start", turnId: "t2", ts: 4, input: { role: "user", content: "新的" } },
+  ];
+
+  const messages = deriveMessages(events);
+  assert.equal(messages.length, 1);
+  assert.deepEqual(messages[0], { role: "user", content: "新的" });
+});
+
+test("部分失败但最终成功的轮次，提问保留", () => {
+  const events: SessionEvent[] = [
+    { t: "turn/start", turnId: "t1", ts: 1, input: { role: "user", content: "问" } },
+    { t: "llm/response", turnId: "t1", step: 1, ts: 2, ok: false, text: "", toolCalls: [] },
+    { t: "llm/response", turnId: "t1", step: 1, ts: 3, ok: true, text: "答", toolCalls: [] },
+    { t: "turn/end", turnId: "t1", ts: 4, reason: "final" },
+  ];
+
+  const messages = deriveMessages(events);
+  assert.equal(messages.length, 2);
+  assert.equal(messages[0]!.role, "user");
+  assert.equal(messages[1]!.role, "assistant");
+});

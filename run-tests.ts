@@ -315,6 +315,21 @@ for (const r of results) {
 console.log("");
 console.log(`${passed}/${results.length} 项通过，总耗时 ${(totalMs / 1000).toFixed(1)}s`);
 
+/*
+ * 这一行是重点。
+ *
+ * 之前的问题不是功能缺失，而是没说清「它在测什么」——5 项全绿很容易
+ * 被理解成「接真实模型也没问题」，实际上这些检查一次模型都没调用过。
+ * 明确写出来，并给出真正碰模型的两个入口。
+ */
+const anyOnline = selected.some((c) => c.online);
+if (!anyOnline) {
+  console.log("");
+  console.log("（以上均为离线检查，未接触任何真实模型）");
+  console.log("  要验证真实模型连通：npm run test:online");
+  console.log("  要直接跟它对话：    npm run chat");
+}
+
 if (failed > 0) {
   console.log("");
   console.log("─".repeat(64));
@@ -333,6 +348,7 @@ if (failed > 0) {
 } else {
   console.log("");
   console.log("下一步可以试：");
-  console.log("  node apps/cli.ts \"这个目录里有哪些文件？\" --dir ./src -v");
+  console.log("  npm run chat                                   # 直接跟模型对话");
+  console.log('  npm run demo -- "这个目录里有哪些文件？" --dir ./src -v');
   console.log("  node evals/run.ts --only no-tool --concurrency 1");
 }

@@ -106,8 +106,34 @@ export class Agent {
     const maxSteps = this.#maxSteps;
     const strict = this.#strict;
 
-    const turnId = `turn-${(this.#turnSeq += 1)}`;
-    const events: SessionEvent[] = [];
+    /*
+     * 先把本会话已有的事件读回来，再追加本轮事件。
+     *
+     * 关键：历史跨轮保留必须真的来自日志。若只在内存里累积，
+     * 进程重启或外部追加就会让内存与磁盘分叉——那违反「日志即事实源」，
+     * 也正是本项目要避免的两套真相。
+     *
+     * 代价是每次 run 多一次全量读。对话场景（几十轮、日志几 MB）可接受；
+     * 追求更快应做增量投影，但那会引入缓存一致性问题，暂不做。
+     */
+    const prior = await log.read();
+    const events: SessionEvent[] = [...prior.events];
+    const priorCount = events.length;
+
+    // 轮次编号接着历史续，而不是从 1 重来——否则第二轮仍叫 turn-1，
+    // 日志里出现重复 ID，checkTurnPairing 会把它们判成「重复开始」。
+    const priorTurns = new Set<string>();
+    for (const e of events) {
+      if (e.t === "turn/start") priorTurns.add(e.turnId);
+    }
+    let turnSeq = this.#turnSeq;
+    let turnId: string;
+    do {
+      turnSeq += 1;
+      turnId = `turn-${turnSeq}`;
+    } while (priorTurns.has(turnId));
+    this.#turnSeq = turnSeq;
+
     const userMessage: UserMessage =
       typeof input.input === "string"
         ? { role: "user", content: input.input }
@@ -265,10 +291,18 @@ export class Agent {
       }
     }
 
-    const out: RunResult = { turnId, text: finalText, reason, steps, events };
+    // events 现在含历史 + 本轮。对外只返回本轮，避免调用方重复处理旧事件。
+    const turnEvents = events.slice(priorCount);
+    const out: RunResult = { turnId, text: finalText, reason, steps, events: turnEvents };
     if (caught) out.error = caught;
 
     return out;
+  }
+
+  /** 读取本会话到目前为止的全部事件（供调试与 UI 使用） */
+  async history(): Promise<SessionEvent[]> {
+    const { events } = await this.#log.read();
+    return events;
   }
 
   /** 并发执行一批工具调用，结果按原始顺序落日志 */

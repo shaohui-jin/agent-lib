@@ -60,12 +60,48 @@ export function describeMessages(
     out.push({ message: { role: "system", content: options.system }, fromIndex: -1 });
   }
 
+  /*
+   * 先把每轮的「是否已结束」「是否有过成功响应」统计出来。
+   *
+   * 为什么要这个：一轮如果整体失败（上游 500、被取消），它的 user 输入
+   * 留在历史里会变成一条「没人回答的提问」。下一轮再提问，模型就看到
+   * 连续两条 user 消息，很可能去重复回答那条旧的。
+   *
+   * 但**不能简单地「没成功响应就丢」**：组装请求时本轮往往还没结束，
+   * 此时必然还没有成功响应——那样会把当前这轮的提问也丢掉，请求里
+   * 一条 user 都没有。所以判据是「已结束 且 从未成功」，两者同时成立才丢。
+   */
+  const turnState = new Map<string, { ended: boolean; hasOk: boolean }>();
+  for (const ev of events) {
+    if (ev.t === "turn/start") {
+      if (!turnState.has(ev.turnId)) turnState.set(ev.turnId, { ended: false, hasOk: false });
+    } else if (ev.t === "llm/response") {
+      const s = turnState.get(ev.turnId);
+      if (s && ev.ok) s.hasOk = true;
+    } else if (ev.t === "turn/end") {
+      const s = turnState.get(ev.turnId);
+      if (s) s.ended = true;
+    }
+  }
+
+  /** 这轮的提问是否该进历史 */
+  const keepTurn = (turnId: string): boolean => {
+    const s = turnState.get(turnId);
+    if (!s) return true;
+    // 进行中：保留（否则当前请求会丢掉自己的提问）
+    if (!s.ended) return true;
+    // 已结束：只有产出过成功响应才保留
+    return s.hasOk;
+  };
+
   for (let i = 0; i < events.length; i += 1) {
     const ev = events[i]!;
 
     switch (ev.t) {
       case "turn/start":
-        out.push({ message: ev.input, fromIndex: i });
+        if (keepTurn(ev.turnId)) {
+          out.push({ message: ev.input, fromIndex: i });
+        }
         break;
 
       case "llm/response": {
