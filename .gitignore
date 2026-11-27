@@ -2,11 +2,18 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# 运行时产物
-traces/
+# 临时运行时产物。
+# 注意只匹配根目录的 /traces/：写成 traces/ 会把 data/traces/ 一起排除，
+# 而后者是站点内容的数据源，必须提交。
+/traces/
 *.jsonl.tmp
 .env
 .env.local
+
+# 静态站构建产物。可以发布，但不进主分支——
+# 部署由 CI 现场构建，避免产物与源码不同步。
+site/
+site-preview/
 
 # IDE 本地配置。团队共享的代码风格配置应放 .editorconfig，不进 IDE 目录
 .idea/
@@ -16,3 +23,10 @@ traces/
 commit-msg.txt
 commit-msg.tmp
 commit-msg.new
+
+# 注意：data/traces/ 与 data/reports/ 是**要提交**的。
+# 它们是站点内容的数据源，不是临时文件。
+
+# 临时提交信息
+msg.txt
+

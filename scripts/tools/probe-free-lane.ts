@@ -5,8 +5,8 @@
  * 会真实发一次请求，消耗上游的公开额度。
  */
 
-import { OpenAiProvider } from "../src/providers/openai.ts";
-import { loadConfig, ConfigError } from "../src/config.ts";
+import { OpenAiProvider } from "../../src/providers/openai.ts";
+import { loadConfig, ConfigError } from "../../src/config.ts";
 
 const preset = process.argv[2] ?? "kilo-free";
 const model = process.argv[3] ?? "kilo-auto/efficient";

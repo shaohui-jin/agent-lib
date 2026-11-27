@@ -49,6 +49,7 @@ async function main(): Promise<void> {
       concurrency: { type: "string", default: "2" },
       only: { type: "string" },
       report: { type: "string", default: join("reports", "eval.md") },
+      json: { type: "string" },
       retries: { type: "string", default: "0" },
       "max-steps": { type: "string" },
       list: { type: "boolean", default: false },
@@ -191,6 +192,52 @@ async function main(): Promise<void> {
     console.log(renderConsoleSummary(summary, meta));
     console.log(`\n${written.reason}`);
     console.log("要生成正式报表，请用 AGENT_PROFILE=baseline 并配置自有 key 的官方端点。");
+  }
+
+  /*
+   * 结构化输出，供面板与静态站使用。
+   *
+   * 必须带上 profile 与 model：没有模型版本的评测结果不可复现，
+   * 也不能当基线展示。这条限制在 renderReport 里已有，这里同样贯彻。
+   */
+  if (values.json) {
+    const { writeFile, mkdir } = await import("node:fs/promises");
+    const { dirname } = await import("node:path");
+    const out = {
+      ranAt: meta.timestamp,
+      profile: meta.profile,
+      model: meta.model,
+      baseUrl: meta.baseUrl,
+      baseline: written.written,
+      total: summary.total,
+      passed: summary.passed,
+      passRate: summary.passRate,
+      avgSteps: summary.avgSteps,
+      avgToolCalls: summary.avgToolCalls,
+      avgTokens: summary.avgTokens,
+      avgMs: summary.avgMs,
+      failures: summary.failures,
+      cases: summary.results.map((r) => ({
+        id: r.id,
+        question: r.question,
+        passed: r.passed,
+        reason: r.reason,
+        steps: r.steps,
+        toolCalls: r.toolCalls,
+        tokens: r.tokens,
+        ms: r.ms,
+        text: r.text,
+        ...(r.error ? { error: r.error } : {}),
+        failedGraders: r.grades
+          .filter((g) => !g.result.passed)
+          .map((g) => ({ type: g.grader.type, detail: g.result.detail ?? "" })),
+      })),
+    };
+
+    const jsonPath = resolve(values.json);
+    await mkdir(dirname(jsonPath), { recursive: true });
+    await writeFile(jsonPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+    console.log(`\n结构化结果已写入：${jsonPath}`);
   }
 
   if (summary.passRate < 1) process.exitCode = 1;

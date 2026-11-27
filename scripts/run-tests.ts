@@ -60,7 +60,7 @@ const CHECKS: Check[] = [
     id: "e2e",
     name: "端到端",
     what: "CLI 真跑两轮（调工具 + 作答），再仅凭 trace.jsonl 重放出对话",
-    run: { kind: "script", file: "scripts/e2e-check.ts" },
+    run: { kind: "script", file: "scripts/checks/e2e.ts" },
     hint: "看脚本末尾的 PASS/FAIL 列表；trace 重放那一节最能定位问题",
     quick: false,
     online: false,
@@ -69,7 +69,7 @@ const CHECKS: Check[] = [
     id: "eval-flow",
     name: "评测流程自检",
     what: "评分器正反例、并发、重试、baseline 拒绝落盘",
-    run: { kind: "script", file: "scripts/eval-selftest.ts" },
+    run: { kind: "script", file: "scripts/checks/eval-flow.ts" },
     hint: "看 28 项 PASS/FAIL；重点是「被拒绝时文件确实没生成」那条",
     quick: false,
     online: false,
@@ -78,8 +78,17 @@ const CHECKS: Check[] = [
     id: "eval-full",
     name: "完整评测",
     what: "20 条用例跑完，验证 dev 不落盘 / baseline 落盘",
-    run: { kind: "script", file: "scripts/full-eval-check.ts" },
+    run: { kind: "script", file: "scripts/checks/eval-full.ts" },
     hint: "看最后 5 条断言；失败时检查 evals/cases.ts 的评分规则",
+    quick: false,
+    online: false,
+  },
+  {
+    id: "site",
+    name: "静态站",
+    what: "构建产物完整、内部链接无死链、脚本不含后端调用",
+    run: { kind: "script", file: "scripts/checks/site.ts" },
+    hint: "本项目需要先有 site/。CI 里在 build:site 之后跑；本地若报「不存在 index.html」，先 npm run build:site",
     quick: false,
     online: false,
   },
@@ -87,7 +96,7 @@ const CHECKS: Check[] = [
     id: "models",
     name: "免密车道模型列表",
     what: "确认 Kilo / OpenCode 网关可达，列出当前免费模型",
-    run: { kind: "script", file: "scripts/list-free-models.ts" },
+    run: { kind: "script", file: "scripts/tools/list-free-models.ts" },
     hint: "网络不通时会超时；不影响离线测试",
     quick: false,
     online: true,
@@ -96,7 +105,7 @@ const CHECKS: Check[] = [
     id: "probe",
     name: "免密车道连通",
     what: "真实发一次请求 + 一次工具调用，验证 arguments 聚合正确",
-    run: { kind: "script", file: "scripts/probe-free-lane.ts" },
+    run: { kind: "script", file: "scripts/tools/probe-free-lane.ts" },
     hint: "会消耗上游公开额度；429 说明被限流，换时段再试",
     quick: false,
     online: true,
@@ -115,6 +124,22 @@ const args = process.argv.slice(2);
 const quick = args.includes("--quick");
 const online = args.includes("--online");
 const listOnly = args.includes("--list");
+const streamMode = args.includes("--stream");
+
+/** --json <path>：结构化输出，供面板与静态站使用 */
+const jsonIdx = args.indexOf("--json");
+const jsonPath = jsonIdx !== -1 ? args[jsonIdx + 1] : undefined;
+
+/**
+ * 流式模式：每项检查开始/结束各输出一行 NDJSON。
+ *
+ * 面板靠它把状态条逐项点亮，而不是等 5 秒看一次性结果，
+ * 也不用去解析人类可读的文本。
+ */
+function emitStream(obj: unknown): void {
+  if (!streamMode) return;
+  process.stdout.write(`${JSON.stringify(obj)}\n`);
+}
 
 if (listOnly) {
   console.log("可用的检查项：\n");
@@ -149,12 +174,14 @@ const startedAll = Date.now();
 
 for (const check of selected) {
   process.stdout.write(`▶ ${check.name} … `);
+  emitStream({ type: "check-start", id: check.id, name: check.name, what: check.what });
   const started = Date.now();
   try {
     const stdout = await runCheck(check);
     const ms = Date.now() - started;
     results.push({ check, passed: true, ms, output: stdout });
     console.log(`通过 (${(ms / 1000).toFixed(1)}s)`);
+    emitStream({ type: "check-end", id: check.id, passed: true, ms });
   } catch (err) {
     const ms = Date.now() - started;
     const e = err as { stdout?: string; stderr?: string; message?: string; killed?: boolean };
@@ -179,6 +206,13 @@ for (const check of selected) {
       error: timedOut ? "超时" : (e.message ?? "未知错误"),
     });
     console.log(timedOut ? `超时 (${(ms / 1000).toFixed(0)}s)` : `失败 (${(ms / 1000).toFixed(1)}s)`);
+    emitStream({
+      type: "check-end",
+      id: check.id,
+      passed: false,
+      ms,
+      detail: summarizeFailure(output, check),
+    });
   }
 }
 
@@ -351,4 +385,37 @@ if (failed > 0) {
   console.log("  npm run chat                                   # 直接跟模型对话");
   console.log('  npm run demo -- "这个目录里有哪些文件？" --dir ./src -v');
   console.log("  node evals/run.ts --only no-tool --concurrency 1");
+}
+
+/* ---------------- 结构化输出 ---------------- */
+
+const summary = {
+  ranAt: new Date().toISOString(),
+  offline: !anyOnline,
+  passed,
+  total: results.length,
+  durationMs: totalMs,
+  checks: results.map((r) => {
+    const base = {
+      id: r.check.id,
+      name: r.check.name,
+      what: r.check.what,
+      passed: r.passed,
+      ms: r.ms,
+    };
+    return r.passed
+      ? base
+      : { ...base, detail: summarizeFailure(r.output, r.check), hint: r.check.hint };
+  }),
+};
+
+emitStream({ type: "summary", ...summary });
+
+if (jsonPath) {
+  const { writeFile, mkdir } = await import("node:fs/promises");
+  const { dirname } = await import("node:path");
+  await mkdir(dirname(jsonPath), { recursive: true });
+  await writeFile(jsonPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+  console.log("");
+  console.log(`结构化结果已写入 ${jsonPath}`);
 }

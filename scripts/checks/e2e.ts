@@ -11,8 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { EventLog } from "../src/trace/log.ts";
-import { deriveMessages, validate } from "../src/trace/project.ts";
+import { EventLog } from "../../src/trace/log.ts";
+import { deriveMessages, validate } from "../../src/trace/project.ts";
 
 const exec = promisify(execFile);
 

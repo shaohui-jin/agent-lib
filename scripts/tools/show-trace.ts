@@ -5,15 +5,15 @@
  * 推导出来的，不是另存的一份聊天记录。
  *
  * 用法：
- *   node scripts/show-trace.ts traces/chat-xxx.jsonl
- *   node scripts/show-trace.ts traces/chat-xxx.jsonl --json    # 打印原始事件
- *   node scripts/show-trace.ts traces/chat-xxx.jsonl --stats   # 只看统计
+ *   node scripts/tools/show-trace.ts traces/chat-xxx.jsonl
+ *   node scripts/tools/show-trace.ts traces/chat-xxx.jsonl --json    # 打印原始事件
+ *   node scripts/tools/show-trace.ts traces/chat-xxx.jsonl --stats   # 只看统计
  */
 
 import { resolve } from "node:path";
-import { EventLog } from "../src/trace/log.ts";
-import { deriveMessages, validate } from "../src/trace/project.ts";
-import type { SessionEvent } from "../src/trace/events.ts";
+import { EventLog } from "../../src/trace/log.ts";
+import { deriveMessages, validate } from "../../src/trace/project.ts";
+import type { SessionEvent } from "../../src/trace/events.ts";
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith("--"));
@@ -21,7 +21,7 @@ const asJson = argv.includes("--json");
 const statsOnly = argv.includes("--stats");
 
 if (!file) {
-  console.error(`用法：node scripts/show-trace.ts <trace.jsonl> [--json] [--stats]`);
+  console.error(`用法：node scripts/tools/show-trace.ts <trace.jsonl> [--json] [--stats]`);
   process.exit(1);
 }
 

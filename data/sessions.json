@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-11-27T04:48:22.539Z",
+  "sessions": [
+    {
+      "id": "chat-2026-11-27T04-47-04-smwyi0e2g5xmk",
+      "title": "你是什么模型",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T04:47:04.768Z",
+      "updatedAt": "2026-11-27T04:47:06.302Z",
+      "turns": 1,
+      "events": 5,
+      "tools": 0,
+      "toolFailures": 0,
+      "tokens": 860,
+      "durationMs": 1534,
+      "messages": 2,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T04-46-20-api-test-1",
+      "title": "src/trace 目录里有哪些文件？只列文件名",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T04:46:20.889Z",
+      "updatedAt": "2026-11-27T04:46:37.141Z",
+      "turns": 1,
+      "events": 10,
+      "tools": 1,
+      "toolFailures": 0,
+      "tokens": 1435,
+      "durationMs": 16252,
+      "messages": 4,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T04-21-21",
+      "title": "你是什么模型",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T04:21:37.870Z",
+      "updatedAt": "2026-11-27T04:21:42.122Z",
+      "turns": 1,
+      "events": 5,
+      "tools": 0,
+      "toolFailures": 0,
+      "tokens": 521,
+      "durationMs": 4252,
+      "messages": 2,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T03-50-14",
+      "title": "这个目录里有几个 test 文件？",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T03:50:14.143Z",
+      "updatedAt": "2026-11-27T03:50:33.005Z",
+      "turns": 2,
+      "events": 33,
+      "tools": 7,
+      "toolFailures": 0,
+      "tokens": 5306,
+      "durationMs": 18862,
+      "messages": 14,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "chat-2026-11-27T03-49-41",
+      "title": "这个仓库叫什么名字？",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T03:49:41.662Z",
+      "updatedAt": "2026-11-27T03:49:57.447Z",
+      "turns": 1,
+      "events": 30,
+      "tools": 5,
+      "toolFailures": 1,
+      "tokens": 21686,
+      "durationMs": 15785,
+      "messages": 12,
+      "valid": true,
+      "violations": 0
+    },
+    {
+      "id": "probe",
+      "title": "这个目录有几个 .ts 文件？",
+      "models": [
+        "kilo-auto/free"
+      ],
+      "createdAt": "2026-11-27T03:49:24.300Z",
+      "updatedAt": "2026-11-27T03:49:35.814Z",
+      "turns": 1,
+      "events": 23,
+      "tools": 6,
+      "toolFailures": 0,
+      "tokens": 3800,
+      "durationMs": 11514,
+      "messages": 10,
+      "valid": true,
+      "violations": 0
+    }
+  ]
+}

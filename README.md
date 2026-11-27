@@ -1,4 +1,4 @@
-# agent-lib
+﻿# agent-lib
 
 零依赖的 TypeScript Agent 内核。手写 SSE 与 `tool_calls` 流式聚合，以事件日志为唯一事实源，自带可复现的评测基线。
 
@@ -111,9 +111,41 @@ npm install
 # 一句话：零配置开始对话（默认免密车道，无需任何 API key）
 cp .env.example .env
 npm run chat
+
+# 或者打开可视化面板
+npm run ui          # http://127.0.0.1:7801
 ```
 
-`npm run chat` 是**主要入口**——真的跟模型说话，能看见它调用了什么工具：
+## 两种使用方式
+
+| | 命令 | 说明 |
+| --- | --- | --- |
+| 终端对话 | `npm run chat` | 最轻量，直接聊 |
+| 可视化面板 | `npm run ui` | 五个页面：首页 / 测试 / 教程 / 对话 / 评测 |
+
+`npm run ui` 起的是**本地服务**，只监听 `127.0.0.1`，不对外暴露。能点按钮跑测试、在浏览器里跟模型对话、跑评测看板。
+
+### 可视化面板
+
+```
+$ npm run ui
+
+Agent 内核 · 本地服务
+  http://127.0.0.1:7801
+
+  首页      /
+  测试      /tests
+  教程      /docs
+  对话      /chat
+  评测      /eval
+```
+
+- **测试页**：点「运行」后逐项实时点亮，不是等 5 秒看一次性结果
+- **对话页**：右侧实时显示工具调用卡片，能看见它读了哪些文件
+- **评测页**：20 条用例逐条进度，可中断
+- **教程页**：九篇，左侧目录右侧 TOC
+
+`npm run chat` 是终端版，行为一致——真的跟模型说话，能看见它调用了什么工具：
 
 ```
 Agent 内核 · 对话
@@ -217,7 +249,7 @@ $ AGENT_PROFILE=baseline AGENT_PRESET=kilo-free node evals/run.ts
 | `kilo-free` | 可用 | 无需凭据，`kilo-auto/free` 自动路由到免费模型，能正常发起 `tool_calls` |
 | `opencode-free` | 受限 | 模型列表能读，但请求返回 `429 FreeUsageLimitError`，它按客户端指纹限流 |
 
-用 `node scripts/list-free-models.ts` 查当前实际可用的免费模型——不要硬编码，上游随时会变。
+用 `node scripts/tools/list-free-models.ts` 查当前实际可用的免费模型——不要硬编码，上游随时会变。
 
 **隐私提醒**：免密车道的 prompt 会被上游处理，Kilo 的模型卡明确写了可能被记录。别把含密钥、内网路径的内容发过去。基线评测与生产使用请走自有 key。
 
@@ -355,9 +387,77 @@ Agent 内核 · 测试入口
 ```bash
 node --test src/providers/openai.test.ts    # 只跑 provider
 node --test src/trace/project.test.ts       # 只跑投影
-node scripts/e2e-check.ts                   # 只跑端到端
-node scripts/eval-selftest.ts               # 只跑评测流程
+node scripts/checks/e2e.ts                  # 只跑端到端
+node scripts/checks/eval-flow.ts            # 只跑评测流程
+node scripts/checks/site.ts                 # 只检查静态站产物
 ```
+
+## 静态站与部署
+
+GitHub Pages 只能托管静态文件，跑不了 Node 服务。所以分成两层：
+
+```mermaid
+flowchart LR
+    subgraph local [本地 · npm run ui]
+        L1[测试面板]
+        L2[浏览器对话]
+        L3[评测看板]
+    end
+    subgraph data [数据 · 随仓库提交]
+        D1[data/traces/*.jsonl]
+        D2[data/reports/*.json]
+    end
+    subgraph static [静态站 · npm run build:site]
+        S1[教程九篇]
+        S2[对话回放页]
+        S3[测试与评测报告]
+    end
+    L1 --> D2
+    L2 --> D1
+    L3 --> D2
+    D1 --> static
+    D2 --> static
+    static --> GH[GitHub Pages]
+```
+
+**静态站上不提供任何需要后端的交互**——不能点「运行测试」、不能发新对话。那些在本地做。
+
+### 三步发布
+
+```bash
+# 1. 本地产生内容（对话、测试、评测）
+npm run chat
+npm test -- --json data/reports/latest.json
+
+# 2. 生成索引并构建静态站
+npm run index
+npm run build:site -- --base /你的仓库名
+
+# 3. 检查产物（会验 242 个内部链接）
+node scripts/checks/site.ts site /你的仓库名
+```
+
+`--base` 必须与仓库名一致，否则所有内部链接会 404。这个坑自检脚本能抓到。
+
+### 自动部署
+
+`.github/workflows/pages.yml` 已经配好：push 到 main 时自动跑离线检查 → 构建 → 自检 → 部署。
+
+**测试不通过就不发布**——否则部署出去的是一个自己都没验证过的站点。
+
+工作流里 `--base` 用的是 `${{ github.event.repository.name }}`，重命名仓库时不用改。
+
+### 数据文件
+
+| 路径 | 内容 | 是否提交 |
+| --- | --- | --- |
+| `data/traces/*.jsonl` | 对话事件日志，站点内容的数据源 | **是** |
+| `data/sessions.json` | 会话索引（元数据，不含正文） | **是** |
+| `data/reports/*.json` | 测试与评测结果 | **是** |
+| `site/` | 构建产物 | 否（CI 现场构建） |
+| `traces/` | 临时运行产物 | 否 |
+
+索引只存元数据，正文永远从 jsonl 读——避免同一内容存两处后分叉。
 
 ## 明确的边界
 

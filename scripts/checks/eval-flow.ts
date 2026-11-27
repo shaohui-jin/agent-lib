@@ -15,9 +15,9 @@ import {
   runEval,
   writeReport,
   type EvalCase,
-} from "../src/eval/runner.ts";
-import { extractJson, grade } from "../src/eval/graders.ts";
-import type { SessionEvent } from "../src/trace/events.ts";
+} from "../../src/eval/runner.ts";
+import { extractJson, grade } from "../../src/eval/graders.ts";
+import type { SessionEvent } from "../../src/trace/events.ts";
 
 function mkEvents(toolCalls: { name: string }[] = []): SessionEvent[] {
   const out: SessionEvent[] = [

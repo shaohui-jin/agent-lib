@@ -177,7 +177,7 @@ async function main(): Promise<void> {
       const mins = ((Date.now() - startedAt.getTime()) / 60000).toFixed(1);
       console.log(`本次对话 ${round} 轮，用时 ${mins} 分钟。`);
       console.log(`trace 已保存：${options.tracePath}`);
-      console.log(`重放这一段对话：node scripts/show-trace.ts "${options.tracePath}"`);
+      console.log(`重放这一段对话：node scripts/tools/show-trace.ts "${options.tracePath}"`);
       console.log("");
     }
   }
@@ -238,7 +238,7 @@ async function handleCommand(
 
 提示：
   Ctrl+C 也能退出。所有对话会自动落到 trace 文件，可用
-  node scripts/show-trace.ts <文件> 重放。
+  node scripts/tools/show-trace.ts <文件> 重放。
 `);
       return false;
 

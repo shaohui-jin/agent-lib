@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-11-27T04:41:33.729Z",
+  "offline": true,
+  "passed": 2,
+  "total": 2,
+  "durationMs": 2431,
+  "checks": [
+    {
+      "id": "typecheck",
+      "name": "类型检查",
+      "what": "全部 .ts 在 strict 模式下无错误",
+      "passed": true,
+      "ms": 1357
+    },
+    {
+      "id": "unit",
+      "name": "单元测试",
+      "what": "SSE 解析、tool_calls 聚合、循环、投影、工具层、评测、重试",
+      "passed": true,
+      "ms": 1074
+    }
+  ]
+}
