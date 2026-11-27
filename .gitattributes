@@ -1,0 +1,5 @@
+# Git 钩子由 sh 执行，必须保持 LF；CRLF 会让参数末尾带上 \r 而报错
+.husky/**      text eol=lf
+
+# 其余文本统一 LF，避免跨平台 diff 噪音
+*              text=auto eol=lf
