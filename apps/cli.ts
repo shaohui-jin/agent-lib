@@ -19,6 +19,7 @@ import { LocalFs } from "../src/tools/local-fs.ts";
 import { createReadFileTool, createListDirTool, createGrepTool } from "../src/tools/fs.ts";
 import { createFetchUrlTool } from "../src/tools/http.ts";
 import { OpenAiProvider } from "../src/providers/openai.ts";
+import { withRetry } from "../src/providers/retry.ts";
 import { EventLog } from "../src/trace/log.ts";
 import { loadConfig, describeConfig, ConfigError } from "../src/config.ts";
 import type { SessionEvent } from "../src/trace/events.ts";
@@ -82,10 +83,24 @@ async function main(): Promise<void> {
     hooks: [allowPaths([root], root), limitOutput(12_000), redactSecrets()],
   });
 
-  const provider = new OpenAiProvider({
-    baseUrl: config.baseUrl,
-    apiKey: config.apiKey,
-  });
+  const provider = withRetry(
+    new OpenAiProvider({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+    }),
+    {
+      maxAttempts: config.maxAttempts,
+      ...(options.verbose
+        ? {
+            onRetry: (info: { attempt: number; error: Error; delayMs: number }) => {
+              console.error(
+                `[重试] 第 ${info.attempt} 次尝试失败：${info.error.message.slice(0, 120)}；${info.delayMs}ms 后重试`,
+              );
+            },
+          }
+        : {}),
+    },
+  );
 
   const log = new EventLog(tracePath);
   const agent = createAgent({

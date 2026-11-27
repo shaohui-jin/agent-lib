@@ -14,3 +14,7 @@ traces/
 # 临时提交信息文件
 commit-msg.txt
 
+
+# 临时提交信息
+commit-msg.tmp
+

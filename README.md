@@ -196,15 +196,90 @@ Node 24 的类型剥离默认开启，`node src/x.ts` 直接跑，开发期不�
 
 ## 测试
 
-```bash
-npm test          # 207 条单元测试
-npm run typecheck # tsc --noEmit
+**只有一个入口**：
 
-node scripts/e2e-check.ts      # 端到端：跑 CLI + 仅凭 trace 重放
-node scripts/eval-selftest.ts  # 评测流程自检（28 项）
+```bash
+npm test              # 跑全部离线检查（约 5 秒）
+npm run test:quick    # 只跑类型 + 单元测试（约 2 秒）
+npm run test:online   # 追加免密车道真实连通性探测
+npm run test:list     # 看有哪些检查项
 ```
 
-全部测试离线可跑，不依赖真实 API。
+输出是这样：
+
+```
+================================================================
+Agent 内核 · 测试入口
+将要运行 5 项检查（全部离线）
+================================================================
+
+▶ 类型检查 … 通过 (1.4s)
+▶ 单元测试 … 通过 (0.9s)
+▶ 端到端 … 通过 (0.4s)
+▶ 评测流程自检 … 通过 (0.6s)
+▶ 完整评测 … 通过 (1.0s)
+
+================================================================
+汇总
+================================================================
+
+✓ 类型检查                1.4s   全部 .ts 在 strict 模式下无错误
+✓ 单元测试                0.9s   SSE 解析、tool_calls 聚合、循环、投影、工具层、评测、重试
+✓ 端到端                 0.4s   CLI 真跑两轮（调工具 + 作答），再仅凭 trace.jsonl 重放出对话
+✓ 评测流程自检              0.6s   评分器正反例、并发、重试、baseline 拒绝落盘
+✓ 完整评测                1.0s   20 条用例跑完，验证 dev 不落盘 / baseline 落盘
+
+5/5 项通过，总耗时 4.3s
+```
+
+### 七项检查分别在验什么
+
+| 项 | 验什么 | 离线 |
+| --- | --- | --- |
+| `typecheck` | 全部 `.ts` 在 strict 模式下无错误 | ✓ |
+| `unit` | 247 条单元测试 | ✓ |
+| `e2e` | CLI 真跑两轮，再**仅凭 trace.jsonl 重放**出对话 | ✓ |
+| `eval-flow` | 评分器正反例、并发、重试、baseline 拒绝落盘（28 项） | ✓ |
+| `eval-full` | 20 条用例跑完，dev 不落盘 / baseline 落盘 | ✓ |
+| `models` | 免密车道网关可达，列出当前免费模型 | 联网 |
+| `probe` | 真实发一次请求 + 工具调用，验证 `arguments` 聚合 | 联网 |
+
+**失败时会直接告诉你三件事**：哪个用例挂了、断言详情、以及能直接复制去单独跑的命令。
+
+例如故意改坏 `deepEqual` 后的输出：
+
+```
+【单元测试】看 node:test 报出的具体用例；每个测试文件顶部注释写了它防什么
+
+失败项（4）：
+  ✖ const：精确匹配
+  ✖ enum 支持对象值（深比较）
+  ✖ deepEqual：结构与值都相同才相等
+
+第一条失败的断言详情：
+
+  ✖ const：精确匹配 (1.0064ms)
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    false !== true
+        at TestContext.<anonymous> (file:///D:/…/src/core/schema.test.ts:68:10)
+
+单独运行：node --test src/**/*.test.ts
+```
+
+### 为什么不用 `npm test` 直接跑 `node --test`
+
+`node --test` 的输出在失败时会刷出几十行堆栈，把「哪个用例挂了」挤到看不见。而且它不会告诉你「这个测试防的是什么」。
+
+统一入口做了三件事：分阶段汇总、失败项提取、超时兜底（某项挂住时会显式标出，而不是静默等死）。
+
+### 单独跑某一项
+
+```bash
+node --test src/providers/openai.test.ts    # 只跑 provider
+node --test src/trace/project.test.ts       # 只跑投影
+node scripts/e2e-check.ts                   # 只跑端到端
+node scripts/eval-selftest.ts               # 只跑评测流程
+```
 
 ## 明确的边界
 
@@ -223,7 +298,7 @@ node scripts/eval-selftest.ts  # 评测流程自检（28 项）
 ## 局限（诚实清单）
 
 - **`allowPaths` 不是安全边界**。它用 `realpath` 挡 `../` 和符号链接，但挡不住 TOCTOU 竞态、硬链接。真正的隔离要靠进程级沙箱。
-- **没有重试**。`LlmError.retryable` 字段已预留，重试逻辑未实现。
+- **重试不重跑整个用例**。`RetryProvider` 重试的是单次请求（429/5xx/瞬时网络错误），已产出内容后不再重试（避免重复内容）。用例级失败不重试——那是模型能力问题，重试会虚高通过率。
 - **投影是 O(n) 全量重算**。长对话会变慢，增量投影会引入缓存不一致风险，暂不做。
 - **没有 compaction**。上下文超限只做机械裁剪，不做摘要。
 - **工具并发无上限**。一次返回 50 个调用会同时发起 50 个请求。

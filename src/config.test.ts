@@ -248,6 +248,7 @@ test("assertBaselineIsReal 对非 baseline 不做任何事", () => {
     apiKey: "public",
     maxSteps: 8,
     keyless: true,
+    maxAttempts: 3,
   });
 });
 
@@ -259,6 +260,7 @@ test("逃生门只对测试端点放行，且必须显式打开", () => {
     apiKey: "k",
     maxSteps: 8,
     keyless: true,
+    maxAttempts: 3,
   };
 
   // 默认拒绝

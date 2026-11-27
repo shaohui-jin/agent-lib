@@ -30,6 +30,8 @@ export interface AgentConfig {
   preset?: string;
   /** 该端点是否为免密车道（无需真实 key） */
   keyless: boolean;
+  /** 请求重试次数（含首次），默认 3 */
+  maxAttempts: number;
 }
 
 export class ConfigError extends Error {
@@ -138,6 +140,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 
   const model = requireEnv(env, "AGENT_MODEL");
   const maxSteps = parsePositiveInt(env.AGENT_MAX_STEPS, 8, "AGENT_MAX_STEPS");
+  const maxAttempts = parsePositiveInt(env.AGENT_MAX_ATTEMPTS, 3, "AGENT_MAX_ATTEMPTS");
   const contextLimit = parseOptionalPositiveInt(env.AGENT_CONTEXT_LIMIT, "AGENT_CONTEXT_LIMIT");
   const reserveForResponse = parseOptionalPositiveInt(
     env.AGENT_RESERVE_TOKENS,
@@ -151,6 +154,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     apiKey: apiKey ?? "",
     maxSteps,
     keyless,
+    maxAttempts,
   };
   if (contextLimit !== undefined) config.contextLimit = contextLimit;
   if (reserveForResponse !== undefined) config.reserveForResponse = reserveForResponse;
@@ -219,6 +223,7 @@ export function describeConfig(config: AgentConfig): string {
     `profile : ${config.profile}`,
     `endpoint: ${config.baseUrl}${config.keyless ? "  （免密车道）" : ""}`,
     `model   : ${config.model}`,
+    `重试    : 最多 ${config.maxAttempts} 次尝试`,
   ];
   if (config.preset) {
     const note = PRESETS[config.preset]?.note;

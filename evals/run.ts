@@ -19,6 +19,7 @@ import { ToolPipeline, allowPaths, limitOutput, redactSecrets } from "../src/cor
 import { LocalFs } from "../src/tools/local-fs.ts";
 import { createListDirTool, createReadFileTool, createGrepTool } from "../src/tools/fs.ts";
 import { OpenAiProvider } from "../src/providers/openai.ts";
+import { withRetry } from "../src/providers/retry.ts";
 import { EventLog } from "../src/trace/log.ts";
 import { loadConfig, describeConfig, ConfigError } from "../src/config.ts";
 import {
@@ -89,10 +90,15 @@ async function main(): Promise<void> {
   console.log(describeConfig(config));
   console.log("");
 
-  const provider = new OpenAiProvider({
-    baseUrl: config.baseUrl,
-    apiKey: config.apiKey,
-  });
+  // 网络层重试（429/5xx/瞬时错误）。与用例级重试是两回事：
+  // 这里重试单次请求，不重跑整个用例，避免把「模型答错」误当成偶发。
+  const provider = withRetry(
+    new OpenAiProvider({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+    }),
+    { maxAttempts: config.maxAttempts },
+  );
 
   // 每条用例独立工具集：根目录随用例变化
   const runAgent = async (question: string, dir: string | undefined) => {
