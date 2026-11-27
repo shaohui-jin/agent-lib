@@ -17,3 +17,4 @@ commit-msg.tmp
 
 # 注意：data/traces/ 与 data/reports/ 是**要提交**的。
 # 它们是面板的数据源，不是临时文件。
+zz-msg.txt
