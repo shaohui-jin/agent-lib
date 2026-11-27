@@ -6,10 +6,12 @@
   "description": "零依赖的 TypeScript Agent 内核：手写 SSE 与 tool_calls 聚合、事件日志即事实源、自带评测基线",
   "scripts": {
     "prepare": "husky",
-    "test": "node --test \"scripts/**/*.test.mjs\""
+    "test": "node --test \"scripts/**/*.test.mjs\" \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {},
   "devDependencies": {
+    "@types/node": "^22.10.2",
     "husky": "^9.1.7",
     "typescript": "^5.9.3"
   }
