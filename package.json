@@ -7,7 +7,14 @@
   "scripts": {
     "prepare": "husky",
     "test": "node --test \"scripts/**/*.test.mjs\" \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo": "node apps/cli.ts",
+    "eval": "node evals/run.ts",
+    "eval:list": "node evals/run.ts --list",
+    "check:e2e": "node scripts/e2e-check.ts",
+    "check:eval": "node scripts/eval-selftest.ts",
+    "check:full": "node scripts/full-eval-check.ts",
+    "check": "npm run typecheck && npm test && npm run check:e2e && npm run check:eval && npm run check:full"
   },
   "dependencies": {},
   "devDependencies": {

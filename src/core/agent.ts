@@ -13,13 +13,20 @@
  * 不存在「内存里维护一份 messages 顺便写日志」这种写法——那会有两套真相。
  */
 
-import type { AssistantMessage, Message, ToolCall, UserMessage } from "./messages.ts";
+import type { AssistantMessage, Message, ToolCall, ToolSchema, UserMessage } from "./messages.ts";
 import { trimToBudget, repairToolPairing } from "./context.ts";
 import { LlmError, type ChatRequest, type ChatResponse, type Provider, type StreamChunk } from "../providers/provider.ts";
 import type { SessionEvent, TurnEndReason } from "../trace/events.ts";
 import type { EventLog } from "../trace/log.ts";
 import { deriveMessages, validate } from "../trace/project.ts";
-import type { ToolRegistry } from "./registry.ts";
+import type { ToolExecResult, ToolContext } from "./registry.ts";
+
+/** Agent 需要的最小工具能力。ToolRegistry 与 ToolPipeline 都满足 */
+export interface ToolExecutor {
+  readonly size: number;
+  schemas(): ToolSchema[];
+  execute(call: ToolCall, ctx?: ToolContext): Promise<ToolExecResult>;
+}
 
 export interface AgentOptions {
   provider: Provider;
@@ -27,8 +34,8 @@ export interface AgentOptions {
   log: EventLog;
   /** 系统提示词；每轮恒定 */
   system?: string;
-  /** 工具注册表；不传表示该 agent 没有工具 */
-  tools?: ToolRegistry;
+  /** 工具执行器；ToolRegistry 或 ToolPipeline */
+  tools?: ToolExecutor;
   /** 单轮最大步数，默认 8 */
   maxSteps?: number;
   /** 上下文窗口 token 上限；不传表示不裁剪 */
@@ -69,7 +76,7 @@ export class Agent {
   readonly #model: string;
   readonly #log: EventLog;
   readonly #system: string | undefined;
-  readonly #tools: ToolRegistry | undefined;
+  readonly #tools: ToolExecutor | undefined;
   readonly #maxSteps: number;
   readonly #contextLimit: number | undefined;
   readonly #reserveForResponse: number;
@@ -269,7 +276,7 @@ export class Agent {
     turnId: string;
     step: number;
     toolCalls: ToolCall[];
-    registry: ToolRegistry;
+    registry: ToolExecutor;
     emit: (event: SessionEvent) => Promise<void>;
     signal: AbortSignal | undefined;
   }): Promise<void> {

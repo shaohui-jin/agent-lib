@@ -13,6 +13,7 @@
 
 import type { ToolCall } from "./messages.ts";
 import type { ToolContext, ToolExecResult, ToolRegistry } from "./registry.ts";
+import { resolve } from "node:path";
 
 /** preExecute 的裁决 */
 export type PreDecision =
@@ -62,6 +63,16 @@ export class ToolPipeline {
 
   get registry(): ToolRegistry {
     return this.#registry;
+  }
+
+  /** 给模型看的工具描述。转发给内层 registry */
+  schemas() {
+    return this.#registry.schemas();
+  }
+
+  /** 按名判断是否存在 */
+  has(name: string): boolean {
+    return this.#registry.has(name);
   }
 
   /**
@@ -147,9 +158,19 @@ function truncate(text: string, max: number): string {
  * 内置钩子
  * ------------------------------------------------------------------ */
 
-/** 路径白名单：只允许访问指定根目录下的文件 */
-export function allowPaths(roots: readonly string[]): ToolHook {
-  const normalized = roots.map(normalizeSlashes);
+/**
+ * 路径白名单：只允许访问指定根目录下的文件。
+ *
+ * 注意这里做了**路径解析**而不只是字符串比较：模型给"."或"a.ts"这类
+ * 相对路径是正常用法，直接比对字符串会全部拒绝。所以先相对 cwd 解析
+ * 成绝对路径，再判断是否在允许范围内。
+ *
+ * 局限（必须在文档里说清）：它挡不住 TOCTOU 竞态与硬链接，
+ * 真正的安全边界要靠进程级沙箱。这一层防的是「模型猜错路径或被诱导」。
+ */
+export function allowPaths(roots: readonly string[], cwd?: string): ToolHook {
+  const base = cwd ?? process.cwd();
+  const normalized = roots.map((r) => normalizeAbs(resolve(base, r)));
 
   return {
     name: "allowPaths",
@@ -164,10 +185,9 @@ export function allowPaths(roots: readonly string[]): ToolHook {
     },
     preExecute: (call) => {
       const args = JSON.parse(call.arguments) as { path: string };
-      const p = normalizeSlashes(args.path);
+      const abs = normalizeAbs(resolve(base, args.path));
 
-      const ok = normalized.some((root) => p === root || p.startsWith(root.endsWith("/") ? root : `${root}/`));
-      if (!ok) {
+      if (!normalized.some((root) => isSubPath(abs, root))) {
         return {
           action: "deny",
           reason: `路径 "${args.path}" 不在允许范围内（允许：${roots.join(", ")}）`,
@@ -176,6 +196,17 @@ export function allowPaths(roots: readonly string[]): ToolHook {
       return { action: "allow" };
     },
   };
+}
+
+/** 归一成绝对路径形式：统一分隔符，去掉末尾斜杠 */
+function normalizeAbs(p: string): string {
+  const s = p.replace(/\\/g, "/");
+  return s.length > 1 ? s.replace(/\/+$/, "") : s;
+}
+
+/** child 是否在 parent 之内（含相等） */
+function isSubPath(child: string, parent: string): boolean {
+  return child === parent || child.startsWith(`${parent}/`);
 }
 
 /** 输出体积上限：超出则截断并说明 */
@@ -230,6 +261,4 @@ export function readOnly(deniedTools: readonly string[]): ToolHook {
   };
 }
 
-function normalizeSlashes(p: string): string {
-  return p.replace(/\\/g, "/");
-}
+
