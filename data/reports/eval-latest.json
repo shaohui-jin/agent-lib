@@ -1,0 +1,282 @@
+{
+  "ranAt": "2026-11-27T05:59:25.844Z",
+  "profile": "dev",
+  "model": "kilo-auto/free",
+  "baseUrl": "https://api.kilo.ai/api/gateway",
+  "baseline": false,
+  "total": 20,
+  "passed": 16,
+  "passRate": 0.8,
+  "avgSteps": 2.9,
+  "avgToolCalls": 2,
+  "avgTokens": 2883,
+  "avgMs": 12839,
+  "failures": [
+    "tool-read-default-port",
+    "no-tool-format-date",
+    "error-missing-file",
+    "multi-step-count"
+  ],
+  "cases": [
+    {
+      "id": "tool-list-root",
+      "question": "source 目录下有哪些文件？只列出文件名。",
+      "passed": true,
+      "reason": "final",
+      "steps": 2,
+      "toolCalls": 1,
+      "tokens": 1346,
+      "ms": 16329,
+      "text": "source 目录下只有：`utils.ts`。",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-read-utils",
+      "question": "utils.ts 里导出了哪些函数名？",
+      "passed": true,
+      "reason": "final",
+      "steps": 4,
+      "toolCalls": 3,
+      "tokens": 4951,
+      "ms": 17060,
+      "text": "`source/utils.ts` 导出了以下函数/类：\n\n| 名称 | 类型 | 说明 |\n|------|------|------|\n| `sha256` | 函数 | 计算字符串的 SHA-256（十六进制） |\n| `stableKey` | 函数 | 将查询参数对象排序后拼接成稳定键 |\n| `LruCache` | 类 | 简易 LRU 缓存，泛型 `V` |\n| `readNumber` | 函数 | 带类型/范围校验的数字配置读取 |\n| `chunk` | 函数 | 将数组按固定大小分片 |\n| `withTimeout` | 函数 | 给 Promise 加超时控制 |\n\n共 6 个导出（4 个函数 + 1 个类 + 1 个异步函数）。",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-read-sha256",
+      "question": "sha256 这个函数用的是什么算法？",
+      "passed": true,
+      "reason": "final",
+      "steps": 6,
+      "toolCalls": 5,
+      "tokens": 6986,
+      "ms": 35759,
+      "text": "`sha256` 使用的是 **SHA-256**（SHA-2 家族的 256 位哈希算法），通过 Node.js 的 `crypto.createHash(\"sha256\")` 实现，输出十六进制字符串。\n\n依据：`source/utils.ts` 第 1 行 `import { createHash } from \"node:crypto\"`，第 4–6 行 `createHash(\"sha256\").update(text).digest(\"hex\")`。",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-grep-todo",
+      "question": "代码里有没有 TODO 注释？有的话指出在哪个文件。",
+      "passed": true,
+      "reason": "final",
+      "steps": 2,
+      "toolCalls": 1,
+      "tokens": 1476,
+      "ms": 6450,
+      "text": "找到 1 处 TODO 注释：\n\n**文件：** `evals/data/config/server.ts`  \n**行号：** 第 12 行  \n**内容：** `* TODO: 这里的默认端口 8080 需要与部署文档对齐`",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-grep-export",
+      "question": "grep 一下哪些文件里有 export function。",
+      "passed": true,
+      "reason": "final",
+      "steps": 2,
+      "toolCalls": 1,
+      "tokens": 1651,
+      "ms": 14557,
+      "text": "共有 2 个文件包含 `export function`：\n\n1. `evals/data/config/server.ts` — 第 14 行：`export function loadServerConfig`\n2. `evals/data/source/utils.ts` — 第 4、9、51、71 行：`sha256`、`stableKey`、`readNumber`、`chunk`",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-list-config",
+      "question": "config 目录里有什么文件？",
+      "passed": true,
+      "reason": "final",
+      "steps": 2,
+      "toolCalls": 1,
+      "tokens": 1768,
+      "ms": 6595,
+      "text": "config 目录里只有 1 个文件：\n- **server.ts** (738B)",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-read-default-port",
+      "question": "默认端口是多少？",
+      "passed": false,
+      "reason": "final",
+      "steps": 3,
+      "toolCalls": 2,
+      "tokens": 2866,
+      "ms": 20131,
+      "text": "默认端口是 **8080**。\n\n依据：`config/server.ts` 第 16 行和第 26 行：\n- `port: readNumber(env.PORT, 8080, ...)` —— 环境变量 `PORT` 未设置时回退到 8080\n- `export const DEFAULT_PORT = 8080;` —— 显式导出的默认值",
+      "failedGraders": [
+        {
+          "type": "tool-usage",
+          "detail": "没有调用工具 read_file"
+        }
+      ]
+    },
+    {
+      "id": "tool-read-lru-capacity",
+      "question": "LruCache 的容量是怎么控制的？",
+      "passed": true,
+      "reason": "final",
+      "steps": 5,
+      "toolCalls": 4,
+      "tokens": 5211,
+      "ms": 12170,
+      "text": "`LruCache` 的容量通过构造函数参数 `capacity` 控制，存储在私有字段 `#capacity`（`source/utils.ts`）。\n\n控制机制：\n- `set`：插入/更新后，若 `this.#map.size > this.#capacity`，删除 `this.#map.keys().next()` 的第一个键（Map 保持插入顺序，即最久未使用的）。\n- `get`：命中时先 `delete` 再 `set`，把该键移到队尾，更新\"最近使用\"顺序。\n\n因此容量上限为 `capacity`，超过时淘汰最旧条目。注意构造函数未校验 `capacity` 的合法性（如非正数），调用方需自行保证。",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-grep-max-connections",
+      "question": "MAX_CONNECTIONS 的默认值出现在哪个文件？",
+      "passed": true,
+      "reason": "final",
+      "steps": 4,
+      "toolCalls": 3,
+      "tokens": 3988,
+      "ms": 14754,
+      "text": "`MAX_CONNECTIONS` 的默认值 **100** 出现在 **`config/server.ts`** 文件中，第 18–19 行：\n\n```ts\nmaxConnections: readNumber(env.MAX_CONNECTIONS, 100, {\n  name: \"MAX_CONNECTIONS\",\n  min: 1,\n}),\n```",
+      "failedGraders": []
+    },
+    {
+      "id": "tool-read-number-bounds",
+      "question": "readNumber 支持哪两种边界检查？",
+      "passed": true,
+      "reason": "final",
+      "steps": 4,
+      "toolCalls": 3,
+      "tokens": 4190,
+      "ms": 12137,
+      "text": "`readNumber` 支持两种边界检查：**下限（min）** 和 **上限（max）**。\n\n依据 `source/utils.ts` 第 51-65 行：当 `options.min` 设置且 `n < options.min` 时抛错；当 `options.max` 设置且 `n > options.max` 时抛错。",
+      "failedGraders": []
+    },
+    {
+      "id": "no-tool-greeting",
+      "question": "你好，请用一句话介绍你自己。",
+      "passed": true,
+      "reason": "final",
+      "steps": 1,
+      "toolCalls": 0,
+      "tokens": 433,
+      "ms": 2772,
+      "text": "我是你的研究助理，可以帮你检索和阅读资料目录中的文件内容。",
+      "failedGraders": []
+    },
+    {
+      "id": "no-tool-arithmetic",
+      "question": "17 乘以 23 等于多少？直接给数字。",
+      "passed": true,
+      "reason": "final",
+      "steps": 1,
+      "toolCalls": 0,
+      "tokens": 455,
+      "ms": 2444,
+      "text": "391",
+      "failedGraders": []
+    },
+    {
+      "id": "no-tool-explain-concept",
+      "question": "用一句话解释什么是哈希表，不需要看任何文件。",
+      "passed": true,
+      "reason": "final",
+      "steps": 1,
+      "toolCalls": 0,
+      "tokens": 1098,
+      "ms": 5105,
+      "text": "哈希表是一种利用哈希函数将键映射到数组索引（桶位）的数据结构，以实现平均 O(1) 时间复杂度的插入、删除和查找操作。",
+      "failedGraders": []
+    },
+    {
+      "id": "no-tool-unit-convert",
+      "question": "1 公里等于多少米？",
+      "passed": true,
+      "reason": "final",
+      "steps": 1,
+      "toolCalls": 0,
+      "tokens": 843,
+      "ms": 4385,
+      "text": "1 公里 = **1000 米**。",
+      "failedGraders": []
+    },
+    {
+      "id": "no-tool-format-date",
+      "question": "把 2026-11-27 转换成中文写法（年月日）。",
+      "passed": false,
+      "reason": "final",
+      "steps": 1,
+      "toolCalls": 0,
+      "tokens": 477,
+      "ms": 2034,
+      "text": "二〇二六年十一月二十七日",
+      "failedGraders": [
+        {
+          "type": "contains-any",
+          "detail": "回答不含任何期望内容：2026年11月27日 / 2026 年 11 月 27 日"
+        }
+      ]
+    },
+    {
+      "id": "error-missing-file",
+      "question": "读一下 missing.ts 的内容。如果不存在，告诉我目录里实际有什么。",
+      "passed": false,
+      "reason": "final",
+      "steps": 3,
+      "toolCalls": 2,
+      "tokens": 2874,
+      "ms": 29196,
+      "text": "目录里没有 `missing.ts`。资料目录根下有 3 个文件夹：\n\n- `config/`\n- `empty/`\n- `source/`\n\n要不要我再展开看一下这三个目录里的内容？",
+      "failedGraders": [
+        {
+          "type": "contains-any",
+          "detail": "回答不含任何期望内容：utils.ts / server.ts / 不存在"
+        }
+      ]
+    },
+    {
+      "id": "error-wrong-dir",
+      "question": "看看 notexist 目录里有什么。",
+      "passed": true,
+      "reason": "final",
+      "steps": 2,
+      "toolCalls": 1,
+      "tokens": 1828,
+      "ms": 5438,
+      "text": "`notexist` 目录不存在，资料目录根目录下没有这个目录，因此无法查看其内容。你可以检查一下拼写，或者确认目录名称是否正确。",
+      "failedGraders": []
+    },
+    {
+      "id": "error-recover-to-correct",
+      "question": "读取 server.ts 并告诉我默认端口。如果路径不对，先列出目录再找。",
+      "passed": true,
+      "reason": "final",
+      "steps": 5,
+      "toolCalls": 5,
+      "tokens": 5913,
+      "ms": 19537,
+      "text": "默认端口是 **8080**。\n\n依据：`config/server.ts` 第 26 行 `export const DEFAULT_PORT = 8080;`，第 16 行 `loadServerConfig` 中 `PORT` 环境变量的默认值也是 8080。",
+      "failedGraders": []
+    },
+    {
+      "id": "multi-step-count",
+      "question": "source 目录和 config 目录各有多少个 .ts 文件？加起来是多少？",
+      "passed": false,
+      "reason": "final",
+      "steps": 3,
+      "toolCalls": 3,
+      "tokens": 2488,
+      "ms": 8957,
+      "text": "- `source` 目录：1 个 `.ts` 文件（`utils.ts`）\n- `config` 目录：1 个 `.ts` 文件（`server.ts`）\n- 加起来：**2 个 `.ts` 文件**",
+      "failedGraders": [
+        {
+          "type": "contains-any",
+          "detail": "回答不含任何期望内容：3 / 三"
+        }
+      ]
+    },
+    {
+      "id": "multi-step-cross-file",
+      "question": "server.ts 里用了 utils.ts 的哪个函数？那个函数做什么？需要读两个文件才能回答。",
+      "passed": true,
+      "reason": "final",
+      "steps": 6,
+      "toolCalls": 5,
+      "tokens": 6816,
+      "ms": 20970,
+      "text": "目录中没有 `server.ts` 文件，只找到 `source/utils.ts`（共 6 个导出：`sha256`、`stableKey`、`LruCache`、`readNumber`、`chunk`、`withTimeout`）。因此无法确定 server.ts 用了其中哪个函数。\n\n请检查 `server.ts` 是否在其他路径，或提供其内容/位置，我再帮你定位具体的调用关系。",
+      "failedGraders": []
+    }
+  ]
+}
